@@ -59,3 +59,30 @@ body {
     @apply font-medium underline underline-offset-4 text-indigo-700 dark:text-indigo-300;
   }
 }
+
+.social-icons-viewport {
+  -webkit-mask-image: linear-gradient(to right, transparent, black 12%, black 88%, transparent);
+  mask-image: linear-gradient(to right, transparent, black 12%, black 88%, transparent);
+}
+
+.social-icons-marquee {
+  animation: social-icons-scroll 24s linear infinite;
+}
+
+@keyframes social-icons-scroll {
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .social-icons-marquee {
+    animation: none;
+    justify-content: center;
+    width: 100%;
+  }
+
+  .social-icons-marquee-group + .social-icons-marquee-group {
+    display: none;
+  }
+}
