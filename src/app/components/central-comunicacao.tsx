@@ -28,15 +28,15 @@ export function CentralComunicacao() {
     return (
         <div className="w-full flex flex-col items-center bg-neutral-50 dark:bg-neutral-900 p-6 rounded-xl shadow-md">
             <Logo isSquare={true} turnOIntoIcon={true} />
-            <h1 className="text-5xl my-4">Conecte-se!</h1>
-            <p className="text-lg text-center  text-slate-700 dark:text-slate-300 max-w-lg">
+            <h1 className="text-4xl sm:text-5xl my-4">Conecte-se!</h1>
+            <p className="text-md sm:text-lg sm:text-center  text-slate-700 dark:text-slate-300 max-w-lg">
                 Fique por dentro de eventos, avisos acadêmicos, vagas de estágio e troque experiências com outros estudantes diretamente nos nossos canais e grupos oficiais.
             </p>
             <Button variant="primary" className="mt-5">
                 Ver canais
             </Button>
 
-            <div className="social-icons-viewport mt-6 w-full max-w-sm overflow-hidden text-indigo-800 dark:text-indigo-400" aria-hidden="true">
+            <div className="social-icons-viewport mt-6 w-full max-w-xs overflow-hidden text-indigo-800 dark:text-indigo-400" aria-hidden="true">
                 <div className="social-icons-marquee flex w-max">
                     <div className="social-icons-marquee-group flex shrink-0 items-center gap-5 pr-5">
                         {socialIcons}
