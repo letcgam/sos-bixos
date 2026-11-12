@@ -1,4 +1,4 @@
-import { CentralComunicacao } from './components/central-comunicacao';
+import { CentralComunicacao } from './components/home/central-comunicacoes';
 
 export default function Home() {
     return (
