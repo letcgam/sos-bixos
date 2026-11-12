@@ -1,5 +1,6 @@
 import React from 'react';
 import Link from 'next/link';
+import { twMerge } from 'tailwind-merge';
 
 // 1. Definimos os tipos permitidos
 type ButtonVariant = 'primary' | 'secondary' | 'danger' | 'outline' | 'ghost';
@@ -54,7 +55,7 @@ export function Button(props: ButtonProps) {
 
     const iconSize =
         size === 'sm' ? "w-4 h-4" : size === 'lg' ? "w-6 h-6" : "w-5 h-5";
-    const buttonClassName = `${baseStyle} ${variants[variant]} ${sizes[size]} ${className}`;
+    const buttonClassName = twMerge(baseStyle, variants[variant], sizes[size], className);
     const content = (
         <>
             {Icon && iconPosition === 'left' && <Icon className={iconSize} />}
