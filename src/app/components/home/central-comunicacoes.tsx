@@ -28,7 +28,7 @@ const socialIconsRendered = socialIcons.map(({ name, Icon }) => (
                                         <Icon key={name} className="h-6 w-6" />
                                     ))
 
-export function CentralComunicacao() {
+export function CentralComunicacao({ unidadeId }: Readonly<{ unidadeId: number | null }>) {
     return (
         <div className="w-full flex flex-col items-center bg-neutral-50 dark:bg-neutral-900 p-6 rounded-xl shadow-md">
             <Logo isSquare={true} turnOIntoIcon={true} />
@@ -36,9 +36,15 @@ export function CentralComunicacao() {
             <p className="text-md sm:text-lg sm:text-center text-slate-700 dark:text-slate-300 max-w-lg">
                 Fique por dentro de eventos, avisos acadêmicos, vagas de estágio e troque experiências com outros estudantes diretamente nos nossos canais e grupos oficiais.
             </p>
-            <Button href="/canais" variant="primary" className="mt-5">
-                Ver canais
-            </Button>
+            {unidadeId !== null && (
+                <Button
+                    href={`/canais?unidade=${unidadeId}`}
+                    variant="primary"
+                    className="mt-5"
+                >
+                    Ver canais
+                </Button>
+            )}
 
             <div className="social-icons-viewport mt-6 w-full max-w-xs overflow-hidden text-indigo-800 dark:text-indigo-400" aria-hidden="true">
                 <div className="social-icons-marquee flex w-max">

@@ -1,192 +1,197 @@
 import Link from 'next/link';
+import type { ComponentType, SVGProps } from 'react';
 import { ArrowLeft, ArrowUpRight, UserRound, UserRoundGroup, University } from 'lucide-react';
 import {
     DiscordIcon,
     FacebookIcon,
     InstagramIcon,
+    LinkedinIcon,
     TelegramIcon,
     ThreadsIcon,
     TikTokIcon,
     WhatsAppIcon,
     XIcon,
-    LinkedinIcon
 } from '../components/social-icons';
 import { Button } from '../components/button';
 import { Separator } from '../components/separator';
+import { getUnidadeSocialChannels } from '@/lib/supabase-admin';
+import {
+    parseUnidadeId,
+    SOCIAL_PLATFORM_LABELS,
+    SOCIAL_PLATFORMS,
+    type SocialPlatform,
+    type UnidadeSocialChannel,
+} from '@/lib/unidade-social';
 
-type WhatsAppChannel = {
-    name: string;
-    description: string;
-    href: string;
-    type: 'group' | 'entity' | 'user';
+type CanaisPageProps = {
+    searchParams: Promise<{ unidade?: string | string[] }>;
 };
 
-type InstagramChannel = {
-    name: string;
-    description: string;
-    href: string;
-    username: string;
-};
-
-type PlatformData = {
-    id: string,
+type PlatformMetadata = {
     title: string;
     description: string;
-    icon: React.ReactNode;
-    content: React.ReactNode;
+    Icon: ComponentType<SVGProps<SVGSVGElement>>;
+    accent: string;
+    iconStyle: string;
 };
 
-const whatsappChannels: WhatsAppChannel[] = [];
+const platformMetadata: Record<SocialPlatform, PlatformMetadata> = {
+    whatsapp: {
+        title: 'Canais no WhatsApp',
+        description: 'Converse e fique por dentro das novidades da comunidade.',
+        Icon: WhatsAppIcon,
+        accent: 'bg-green-500',
+        iconStyle: 'bg-green-500 text-white',
+    },
+    instagram: {
+        title: 'Perfis no Instagram',
+        description: 'Acompanhe os perfis e conteúdos da unidade.',
+        Icon: InstagramIcon,
+        accent: 'bg-gradient-to-b from-amber-400 via-pink-500 to-purple-700',
+        iconStyle: 'bg-gradient-to-br from-amber-400 via-pink-500 to-purple-700 text-white',
+    },
+    facebook: {
+        title: 'Perfis no Facebook',
+        description: 'Acompanhe as publicações da unidade.',
+        Icon: FacebookIcon,
+        accent: 'bg-blue-600',
+        iconStyle: 'bg-blue-600 text-white',
+    },
+    x: {
+        title: 'Perfis no X',
+        description: 'Acompanhe as publicações da unidade.',
+        Icon: XIcon,
+        accent: 'bg-neutral-900 dark:bg-neutral-100',
+        iconStyle: 'bg-neutral-900 text-white dark:bg-neutral-700',
+    },
+    telegram: {
+        title: 'Canais no Telegram',
+        description: 'Entre nos canais de comunicação da unidade.',
+        Icon: TelegramIcon,
+        accent: 'bg-sky-500',
+        iconStyle: 'bg-sky-500 text-white',
+    },
+    tiktok: {
+        title: 'Perfis no TikTok',
+        description: 'Acompanhe os vídeos da unidade.',
+        Icon: TikTokIcon,
+        accent: 'bg-gradient-to-b from-cyan-400 via-white to-rose-400',
+        iconStyle: 'bg-neutral-900 text-white dark:bg-neutral-700',
+    },
+    threads: {
+        title: 'Perfis no Threads',
+        description: 'Acompanhe as publicações da unidade.',
+        Icon: ThreadsIcon,
+        accent: 'bg-neutral-900 dark:bg-neutral-100',
+        iconStyle: 'bg-neutral-900 text-white dark:bg-neutral-700',
+    },
+    discord: {
+        title: 'Comunidades no Discord',
+        description: 'Participe das conversas da comunidade.',
+        Icon: DiscordIcon,
+        accent: 'bg-indigo-500',
+        iconStyle: 'bg-indigo-500 text-white',
+    },
+    linkedin: {
+        title: 'Perfis no LinkedIn',
+        description: 'Acompanhe as novidades profissionais da unidade.',
+        Icon: LinkedinIcon,
+        accent: 'bg-blue-700',
+        iconStyle: 'bg-blue-700 text-white',
+    },
+};
 
-const instagramChannels: InstagramChannel[] = [];
+function getWhatsAppTypeLabel(type: UnidadeSocialChannel['type']): string {
+    if (type === 'group') return 'Grupo/comunidade';
+    if (type === 'entity') return 'Perfil da instituição';
+    if (type === 'user') return 'Contato';
+    return 'WhatsApp';
+}
 
-function WhatsAppCard({ channel }: { channel: WhatsAppChannel }) {
-    const { name, description, href, type } = channel;
-    const iconMap = {
-        group: <UserRoundGroup aria-hidden="true" className="h-6 w-6" />,
-        entity: <University aria-hidden="true" className="h-6 w-6" />,
-        user: <UserRound aria-hidden="true" className="h-6 w-6" />
-    };
-    const icon = iconMap[type] || iconMap.user;
+function SocialChannelCard({ channel }: { channel: UnidadeSocialChannel }) {
+    const metadata = platformMetadata[channel.platform];
+    const Icon = metadata.Icon;
+    const whatsappIcon = channel.platform === 'whatsapp' && channel.type
+        ? channel.type === 'group'
+            ? <UserRoundGroup aria-hidden="true" className="h-10 w-10" />
+            : channel.type === 'entity'
+                ? <University aria-hidden="true" className="h-10 w-10" />
+                : <UserRound aria-hidden="true" className="h-10 w-10" />
+        : <Icon aria-hidden="true" className="h-10 w-10" />;
 
     return (
-        <article className="group relative overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm transition duration-300 hover:-translate-y-1 hover:border-green-300 hover:shadow-md dark:border-slate-800 dark:bg-neutral-800">
-            <div aria-hidden="true" className="absolute inset-y-0 left-0 w-1.5 bg-green-500" />
-            <div className="flex h-full flex-col p-6 sm:p-7">
+        <article className="group relative overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-md dark:border-slate-800 dark:bg-neutral-800">
+            <div aria-hidden="true" className={`absolute inset-y-0 left-0 w-1.5 ${metadata.accent}`} />
+            <div className="flex h-full flex-col p-6">
                 <div className="flex items-center gap-4">
-                    <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-green-50 text-green-600 dark:bg-green-950 dark:text-green-300">
-                        {icon}
+                    <span className={`flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl ${metadata.iconStyle}`}>
+                        {whatsappIcon}
                     </span>
                     <div>
-                        <p className="mb-1 text-xs font-bold uppercase tracking-[0.16em] text-green-600 dark:text-green-400">
-                            {type === 'group' ? 'Grupo/comunidade' : 'Contato'}
+                        <p className="mb-1 text-xs font-bold uppercase tracking-[0.16em] text-slate-500 dark:text-slate-400">
+                            {channel.platform === 'whatsapp'
+                                ? getWhatsAppTypeLabel(channel.type)
+                                : SOCIAL_PLATFORM_LABELS[channel.platform]}
                         </p>
-                        <h3 className="text-xl font-bold text-slate-900 dark:text-white">{name}</h3>
+                        <h3 className="text-xl font-bold text-slate-900 dark:text-white">{channel.name}</h3>
                     </div>
                 </div>
-                <p className="mt-5 flex-1 text-sm leading-6 text-slate-600 dark:text-slate-300">
-                    {description}
-                </p>
+                {channel.description && (
+                    <p className="mt-5 flex-1 text-sm leading-6 text-slate-600 dark:text-slate-300">
+                        {channel.description}
+                    </p>
+                )}
                 <Button
                     size="md"
                     variant="outline"
-                    className="mt-6 w-full border-green-200 text-green-700 hover:border-green-500 hover:bg-green-50 hover:text-green-700 dark:border-green-900 dark:text-green-300 dark:hover:border-green-500 dark:hover:bg-green-950 dark:hover:text-green-300"
+                    className="mt-6 w-full"
                     icon={ArrowUpRight}
                     iconPosition="right"
-                    href={href}
+                    href={channel.url}
                     target="_blank"
                     rel="noopener noreferrer"
                 >
-                    {type === 'group' ? 'Entrar no grupo' : type === 'entity' ? 'Acessar perfil' : 'Conversar'}
+                    {channel.platform === 'whatsapp'
+                        ? channel.type === 'group' ? 'Entrar no grupo' : 'Acessar canal'
+                        : 'Acessar perfil'}
                 </Button>
-            </div>
-        </article>
-    );
-}
 
-function InstagramCard({ channel }: { channel: InstagramChannel }) {
-    const { name, description, href, username } = channel;
-    return (
-        <article className="group flex overflow-hidden rounded-xl bg-neutral-100 text-slate-900 shadow-sm transition duration-300 dark:bg-neutral-800 dark:text-white">
-            <div aria-hidden="true" className="w-1.5 bg-gradient-to-b from-amber-400 via-pink-500 to-purple-700" />
-            <div className="w-full p-4">
-                <div className="flex items-center gap-2 px-4 pt-4">
-                    <h3 className="text-lg font-bold">{name}</h3>
-                </div>
-                <p className="text-sm/5 mx-4 my-2 text-slate-600 dark:text-slate-300">
-                    {description}
-                </p>
-                <Button
-                    variant="outline"
-                    // className="mx-4 mt-3 hover:-translate-y-1"
-                    className="mx-5 my-6 border-2 border-neutral-300 text-purple-700 hover:-translate-y-1 hover:bg-transparent hover:border-purple-500 hover:text-purple-500 dark:border-neutral-700 dark:text-purple-300 dark:hover:border-purple-500 dark:hover:text-purple-500 dark:hover:bg-transparent"
-                    icon={ArrowUpRight}
-                    iconPosition="right"
-                    href={href}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                >
-                    Acessar perfil
-                </Button>
-                <div className="relative aspect-4/5 mx-4 my-5 overflow-hidden rounded-2xl">
-                    <iframe
-                        src={`https://www.instagram.com/${username}/embed`}
-                        title={`Perfil do Instagram ${name}`}
-                        loading="lazy"
-                        referrerPolicy="strict-origin-when-cross-origin"
-                        allow="encrypted-media; picture-in-picture; web-share"
-                        className="min-h-100 aspect-4/5 rounded-xl border-0 bg-white"
-                    />
-                </div>
-            </div>
-        </article>
-    );
-}
-
-const platformSections = [
-    {
-        id: 'whatsapp',
-        title: 'Comunidade no WhatsApp',
-        description: 'Converse e fique por dentro das novidades da comunidade.',
-        icon: (
-            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-green-500 text-white">
-                <WhatsAppIcon aria-hidden="true" className="h-8 w-8" />
-            </span>
-        ),
-        content: (
-            whatsappChannels && whatsappChannels.length > 0 &&
-            <div className="grid gap-5 md:grid-cols-2">
-                {whatsappChannels.map((channel) => (
-                    <WhatsAppCard key={channel.href} channel={channel} />
-                ))}
-            </div>
-        )
-    },
-    {
-        id: 'instagram',
-        title: 'Perfis no Instagram',
-        description: 'Acompanhe os perfis da comunidade e da instituição.',
-        icon: (
-            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-amber-400 via-pink-500 to-purple-700 text-white">
-                <InstagramIcon aria-hidden="true" className="h-8 w-8" />
-            </span>
-        ),
-        content: (
-            instagramChannels && instagramChannels.length > 0 &&
-            <div className="grid gap-5 sm:grid-cols-2">
-                {instagramChannels.map((channel) => (
-                    <InstagramCard key={channel.href} channel={channel} />
-                ))}
-            </div>
-        )
-    },
-];
-
-function renderPlatformSection({ data }: { data: PlatformData }) {
-    if (data.content)
-        return (
-            <section key={data.id} aria-labelledby={`${data.id}-heading`} className="scroll-mt-24">
-                <Separator/>
-                <div className="mb-6 mt-8 flex items-start gap-4">
-                    {data.icon}
-                    <div>
-                        <h2 id={`${data.id}-heading`} className="text-2xl font-bold text-slate-900 dark:text-white">
-                            {data.title}
-                        </h2>
-                        <p className="mt-1 text-slate-600 dark:text-slate-400">{data.description}</p>
+                {channel.platform === 'instagram' && channel.username && (
+                    <div className="relative mt-5 aspect-4/5 overflow-hidden rounded-2xl">
+                        <iframe
+                            src={`https://www.instagram.com/${encodeURIComponent(channel.username)}/embed`}
+                            title={`Perfil do Instagram ${channel.name}`}
+                            loading="lazy"
+                            referrerPolicy="strict-origin-when-cross-origin"
+                            allow="encrypted-media; picture-in-picture; web-share"
+                            className="min-h-100 aspect-4/5 rounded-xl border-0 bg-white"
+                        />
                     </div>
-                </div>
-                {data.content}
-            </section>
-        )
+                )}
+            </div>
+        </article>
+    );
 }
 
-export default function CanaisPage() {
+export default async function CanaisPage({ searchParams }: CanaisPageProps) {
+    const { unidade } = await searchParams;
+    const unidadeId = parseUnidadeId(unidade);
+    const result = unidadeId ? await getUnidadeSocialChannels(unidadeId) : null;
+    const channels = result?.data ?? [];
+    const error = result && result.data === null ? result.error : null;
+    const sections = SOCIAL_PLATFORMS
+        .map((platform) => ({
+            id: platform,
+            ...platformMetadata[platform],
+            channels: channels.filter((channel) => channel.platform === platform),
+        }))
+        .filter((section) => section.channels.length > 0);
+
     return (
         <main className="flex flex-1 flex-col items-center px-5 py-8 text-foreground sm:px-6 sm:py-12">
             <section className="w-full max-w-5xl">
                 <Link
-                    href="/"
+                    href={unidadeId ? `/?unidade=${unidadeId}` : '/'}
                     className="mb-6 inline-flex items-center gap-2 rounded-full px-1 py-2 text-sm font-medium text-slate-600 transition-colors hover:text-indigo-600 focus:outline-none focus:ring-2 focus:ring-indigo-500 dark:text-slate-300 dark:hover:text-indigo-300"
                 >
                     <ArrowLeft aria-hidden="true" className="h-4 w-4" />
@@ -204,25 +209,66 @@ export default function CanaisPage() {
                             Encontre a gente por aí
                         </h1>
                         <p className="mt-4 max-w-2xl text-base leading-7 text-slate-700 sm:text-lg dark:text-slate-300">
-                            Conecte-se com a comunidade, tire dúvidas e acompanhe novidades da Fatec Campinas.
+                            Conecte-se com a comunidade e acompanhe as novidades da sua unidade.
                         </p>
-                        <nav aria-label="Navegação pelos canais" className="mt-7 flex flex-wrap gap-3">
-                            <a href="#whatsapp" className="inline-flex items-center gap-2 rounded-full border border-green-200 bg-white px-4 py-2 text-sm font-semibold text-green-700 transition hover:-translate-y-0.5 hover:border-green-400 hover:shadow-md focus:outline-none focus:ring-2 focus:ring-green-500 dark:border-green-900 dark:bg-slate-900 dark:text-green-300">
-                                <WhatsAppIcon aria-hidden="true" className="h-4 w-4" />
-                                WhatsApp
-                            </a>
-                            <a href="#instagram" className="inline-flex items-center gap-2 rounded-full border border-pink-200 bg-white px-4 py-2 text-sm font-semibold text-pink-700 transition hover:-translate-y-0.5 hover:border-pink-400 hover:shadow-md focus:outline-none focus:ring-2 focus:ring-pink-500 dark:border-pink-900 dark:bg-slate-900 dark:text-pink-300">
-                                <InstagramIcon aria-hidden="true" className="h-4 w-4" />
-                                Instagram
-                            </a>
-                        </nav>
+                        {sections.length > 0 && (
+                            <nav aria-label="Navegação pelos canais" className="mt-7 flex flex-wrap gap-3">
+                                {sections.map((section) => (
+                                    <a
+                                        key={section.id}
+                                        href={`#${section.id}`}
+                                        className="inline-flex items-center gap-2 rounded-full border border-indigo-200 bg-white px-4 py-2 text-sm font-semibold text-indigo-700 transition hover:-translate-y-0.5 hover:border-indigo-400 hover:shadow-md focus:outline-none focus:ring-2 focus:ring-indigo-500 dark:border-indigo-900 dark:bg-slate-900 dark:text-indigo-300"
+                                    >
+                                        <section.Icon aria-hidden="true" className="h-4 w-4" />
+                                        {SOCIAL_PLATFORM_LABELS[section.id]}
+                                    </a>
+                                ))}
+                            </nav>
+                        )}
                     </div>
                 </div>
 
                 <div className="mt-12 space-y-14">
-                    {platformSections.map((section) => (
-                        renderPlatformSection({ data: section })
-                    ))}
+                    {!unidadeId ? (
+                        <p className="rounded-xl border border-slate-200 bg-white px-5 py-4 text-slate-600 dark:border-slate-800 dark:bg-neutral-900 dark:text-slate-300">
+                            Informe o ID da unidade na URL inicial, por exemplo <code>/?unidade=1</code>, para visualizar os canais.
+                        </p>
+                    ) : error ? (
+                        <p role="alert" className="rounded-xl border border-red-300 bg-red-50 px-5 py-4 text-red-800 dark:border-red-900 dark:bg-red-950/40 dark:text-red-200">
+                            {error}
+                        </p>
+                    ) : sections.length === 0 ? (
+                        <p className="rounded-xl border border-slate-200 bg-white px-5 py-4 text-slate-600 dark:border-slate-800 dark:bg-neutral-900 dark:text-slate-300">
+                            Ainda não há canais cadastrados para esta unidade.
+                        </p>
+                    ) : (
+                        sections.map((section) => (
+                            <section
+                                key={section.id}
+                                id={section.id}
+                                aria-labelledby={`${section.id}-heading`}
+                                className="scroll-mt-24"
+                            >
+                                <Separator />
+                                <div className="mb-6 mt-8 flex items-start gap-4">
+                                    <span className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl ${section.iconStyle}`}>
+                                        <section.Icon aria-hidden="true" className="h-8 w-8" />
+                                    </span>
+                                    <div>
+                                        <h2 id={`${section.id}-heading`} className="text-2xl font-bold text-slate-900 dark:text-white">
+                                            {section.title}
+                                        </h2>
+                                        <p className="mt-1 text-slate-600 dark:text-slate-400">{section.description}</p>
+                                    </div>
+                                </div>
+                                <div className="grid gap-5 md:grid-cols-2">
+                                    {section.channels.map((channel) => (
+                                        <SocialChannelCard key={channel.id} channel={channel} />
+                                    ))}
+                                </div>
+                            </section>
+                        ))
+                    )}
                 </div>
             </section>
         </main>
