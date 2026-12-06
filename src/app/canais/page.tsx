@@ -15,7 +15,7 @@ export default async function CanaisPage({ searchParams }: CanaisPageProps) {
     let unidadeId: number | null = null;
     let error: string | null = null;
 
-    if (authError) {
+    if (authError && authError.name !== 'AuthSessionMissingError') {
         console.error('Failed to resolve the current user for channel listing:', authError);
         error = 'Não foi possível verificar sua sessão. Tente novamente.';
     } else if (user) {
