@@ -9,6 +9,7 @@ import { Input } from '@/app/components/input';
 import { Select, type SelectOption } from '@/app/components/select';
 import { Textarea } from '@/app/components/textarea';
 import type { UnidadeEditorData } from '@/lib/supabase-admin';
+import { UnidadeSocialForm } from './unidade-social-form';
 
 export function UnidadeForm({
     unidade,
@@ -171,6 +172,7 @@ export function UnidadeForm({
     }
 
     return (
+        <>
         <form action={formAction} className="mt-7 space-y-6">
             <div className="grid gap-5">
                 <div className="flex flex-col items-center space-y-3">
@@ -303,5 +305,7 @@ export function UnidadeForm({
                 </Button>
             </div>
         </form>
+        <UnidadeSocialForm channels={unidade.socialChannels} />
+        </>
     );
 }

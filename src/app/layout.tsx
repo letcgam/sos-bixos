@@ -11,6 +11,8 @@ import { getStaffProfileSummary } from '@/lib/supabase-admin';
 const googleSans = Google_Sans({
   variable: "--font-google-sans",
   subsets: ["latin"],
+  fallback: ["system-ui", "arial", "sans-serif"],
+  adjustFontFallback: false
 });
 
 export const metadata: Metadata = {

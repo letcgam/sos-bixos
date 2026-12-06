@@ -1,6 +1,12 @@
 import 'server-only';
 import { createClient } from '@supabase/supabase-js';
 import { isStaffRole, type ProfileFunction, type StaffRole } from '@/lib/profile-role';
+import {
+    isHttpUrl,
+    isSocialPlatform,
+    type UnidadeSocialChannel,
+    type WhatsAppChannelType,
+} from '@/lib/unidade-social';
 
 // User / Perfil
 
@@ -764,11 +770,48 @@ export type UnidadeEditorData = {
     estado: string;
     endereco: string;
     logoUrl: string;
+    socialChannels: UnidadeSocialChannel[];
 };
 
-export type UnidadeUpdate = Omit<UnidadeEditorData, 'id' | 'logoUrl'> & {
+export type UnidadeUpdate = Omit<UnidadeEditorData, 'id' | 'logoUrl' | 'socialChannels'> & {
     logoUrl?: string;
 };
+
+function isWhatsAppChannelType(value: unknown): value is WhatsAppChannelType {
+    return value === 'group' || value === 'entity' || value === 'user';
+}
+
+function parseUnidadeSocialChannel(value: unknown): UnidadeSocialChannel | null {
+    if (typeof value !== 'object' || value === null) {
+        return null;
+    }
+
+    const row = value as Record<string, unknown>;
+    const id = Number(row.id);
+    if (
+        !Number.isSafeInteger(id)
+        || id <= 0
+        || !isSocialPlatform(row.plataforma)
+        || typeof row.nome !== 'string'
+        || typeof row.descricao !== 'string'
+        || typeof row.url !== 'string'
+        || !isHttpUrl(row.url)
+        || (row.username !== null && typeof row.username !== 'string')
+        || (row.tipo !== null && !isWhatsAppChannelType(row.tipo))
+    ) {
+        return null;
+    }
+
+    return {
+        id,
+        platform: row.plataforma,
+        name: row.nome,
+        description: row.descricao,
+        url: row.url,
+        username: typeof row.username === 'string' ? row.username : '',
+        type: isWhatsAppChannelType(row.tipo) ? row.tipo : null,
+    };
+}
 
 export async function uploadInstituicaoImage(
     instituicaoId: number,
@@ -1054,6 +1097,11 @@ export async function getUnidadeEditor(
         return { data: null, error: 'Não foi possível encontrar a unidade vinculada ao perfil.' };
     }
 
+    const socialChannelsResult = await getUnidadeSocialChannels(id);
+    if (!socialChannelsResult.data) {
+        return { data: null, error: socialChannelsResult.error };
+    }
+
     return {
         data: {
             id,
@@ -1062,9 +1110,171 @@ export async function getUnidadeEditor(
             estado: typeof rawUnidade.estado === 'string' ? rawUnidade.estado : '',
             endereco: typeof rawUnidade.endereco === 'string' ? rawUnidade.endereco : '',
             logoUrl: typeof rawUnidade.logo_url === 'string' ? rawUnidade.logo_url : '',
+            socialChannels: socialChannelsResult.data,
         },
         error: null,
     };
+}
+
+export async function getUnidadeSocialChannels(
+    unidadeId: number,
+): Promise<{ data: UnidadeSocialChannel[]; error: null } | { data: null; error: string }> {
+    const supabase = createAdminClient();
+    if (!supabase) {
+        return { data: null, error: 'Configure o Supabase no ambiente do servidor.' };
+    }
+
+    const { data, error } = await supabase
+        .from('unidade_rede_social')
+        .select('id, plataforma, nome, descricao, url, username, tipo')
+        .eq('unidade_id', unidadeId)
+        .order('ordem')
+        .order('id');
+
+    if (error) {
+        console.error('Failed to load unit social channels:', error);
+        return { data: null, error: 'Não foi possível carregar os canais da unidade.' };
+    }
+
+    const parsedChannels = (data ?? []).map(parseUnidadeSocialChannel);
+    if (parsedChannels.some((channel) => channel === null)) {
+        console.error('Failed to parse unit social channels from the database.');
+        return { data: null, error: 'Os canais cadastrados para esta unidade são inválidos.' };
+    }
+
+    return {
+        data: parsedChannels.filter(
+            (channel): channel is UnidadeSocialChannel => channel !== null,
+        ),
+        error: null,
+    };
+}
+
+export type UnidadeDirectoryOption = {
+    id: number;
+    nome: string;
+    cidade: string;
+    estado: string;
+    logoUrl: string | null;
+    instituicaoLogoUrl: string | null;
+};
+
+export async function getUnidadeDirectory(): Promise<
+    { data: UnidadeDirectoryOption[]; error: null }
+    | { data: null; error: string }
+> {
+    const supabase = createAdminClient();
+    if (!supabase) {
+        return { data: null, error: 'Configure o Supabase no ambiente do servidor.' };
+    }
+
+    const { data, error } = await supabase
+        .from('unidade')
+        .select(`
+            id, nome, cidade, estado, logo_url,
+            instituicao:instituicao!unidade_instituicao_id_fkey (logo_url)
+        `)
+        .order('estado')
+        .order('cidade')
+        .order('nome');
+
+    if (error) {
+        console.error('Failed to load unit directory:', error);
+        return { data: null, error: 'Não foi possível carregar a lista de unidades.' };
+    }
+
+    return {
+        data: (data ?? []).flatMap((unidade): UnidadeDirectoryOption[] => {
+            const id = unidade.id;
+            const nome = typeof unidade.nome === 'string' ? unidade.nome.trim() : '';
+            const cidade = typeof unidade.cidade === 'string' ? unidade.cidade.trim() : '';
+            const estado = typeof unidade.estado === 'string' ? unidade.estado.trim() : '';
+            const rawInstituicao = Array.isArray(unidade.instituicao)
+                ? unidade.instituicao[0]
+                : unidade.instituicao;
+            const instituicaoLogoUrl = typeof rawInstituicao?.logo_url === 'string'
+                ? rawInstituicao.logo_url.trim() || null
+                : null;
+            const logoUrl = typeof unidade.logo_url === 'string'
+                ? unidade.logo_url.trim() || null
+                : null;
+
+            if (
+                !Number.isSafeInteger(id)
+                || id <= 0
+                || !nome
+                || !cidade
+                || !estado
+            ) {
+                return [];
+            }
+
+            return [{ id, nome, cidade, estado, logoUrl, instituicaoLogoUrl }];
+        }),
+        error: null,
+    };
+}
+
+export async function getUnidadeIdForUser(
+    userId: string,
+): Promise<{ unidadeId: number; error: null } | { unidadeId: null; error: string | null }> {
+    const supabase = createAdminClient();
+    if (!supabase) {
+        return { unidadeId: null, error: 'Configure o Supabase no ambiente do servidor.' };
+    }
+
+    const { data, error } = await supabase
+        .from('perfil')
+        .select('unidade_id')
+        .eq('id', userId)
+        .maybeSingle();
+
+    if (error) {
+        console.error('Failed to load unit for authenticated user:', error);
+        return { unidadeId: null, error: 'Não foi possível carregar a unidade do seu perfil.' };
+    }
+
+    const unidadeId = data?.unidade_id;
+    if (typeof unidadeId !== 'number' || !Number.isSafeInteger(unidadeId) || unidadeId <= 0) {
+        return { unidadeId: null, error: null };
+    }
+
+    return { unidadeId, error: null };
+}
+
+export async function updateUnidadeSocialChannelsForUser(
+    userId: string,
+    channels: Omit<UnidadeSocialChannel, 'id'>[],
+): Promise<{ error: string | null }> {
+    const currentUnit = await getUnidadeEditor(userId);
+    if (!currentUnit.data) {
+        return { error: currentUnit.error };
+    }
+
+    const supabase = createAdminClient();
+    if (!supabase) {
+        return { error: 'Configure o Supabase no ambiente do servidor.' };
+    }
+
+    const { error } = await supabase.rpc('replace_unidade_rede_social', {
+        p_unidade_id: currentUnit.data.id,
+        p_canais: channels.map((channel, ordem) => ({
+            plataforma: channel.platform,
+            nome: channel.name,
+            descricao: channel.description,
+            url: channel.url,
+            username: channel.username,
+            tipo: channel.type,
+            ordem,
+        })),
+    });
+
+    if (error) {
+        console.error('Failed to update unit social channels:', error);
+        return { error: 'Não foi possível salvar os canais da unidade.' };
+    }
+
+    return { error: null };
 }
 
 export async function updateUnidadeForUser(

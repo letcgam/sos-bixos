@@ -1,10 +1,17 @@
-import { Logo } from './components/logo';
+import { CentralComunicacao } from './components/home/central-comunicacoes';
+import { parseUnidadeId } from '@/lib/unidade-social';
 
-export default function Home() {
+type HomePageProps = {
+    searchParams: Promise<{ unidade?: string | string[] }>;
+};
+
+export default async function Home({ searchParams }: HomePageProps) {
+    const { unidade } = await searchParams;
+    const unidadeId = parseUnidadeId(unidade);
+
     return (
         <main className="flex flex-col items-center justify-center gap-6 bg-background px-6 text-foreground">
-            <Logo isSquare={true} turnOIntoIcon={true} />
-            <h3 className="text-xl font-semibold text-slate-900 dark:text-slate-200">Bem vindo!</h3>
+            {<CentralComunicacao unidadeId={unidadeId} />}
         </main>
     );
 }
