@@ -1,6 +1,11 @@
 import { cookies } from 'next/headers';
 import { createClient } from '@/utils/supabase/server';
-import { getUnidadeIdForUser, getUnidadeSocialChannels } from '@/lib/supabase-admin';
+import {
+    getUnidadeDirectory,
+    getUnidadeIdForUser,
+    getUnidadeSocialChannels,
+    type UnidadeDirectoryOption,
+} from '@/lib/supabase-admin';
 import { parseUnidadeId } from '@/lib/unidade-social';
 import { CanaisPageView } from './components/canais-page-view';
 
@@ -22,8 +27,17 @@ export default async function CanaisPage({ searchParams }: CanaisPageProps) {
         const userUnit = await getUnidadeIdForUser(user.id);
         unidadeId = userUnit.unidadeId;
         error = userUnit.error;
-    } else {
+    }
+
+    if (unidadeId === null && !error) {
         unidadeId = parseUnidadeId(unidade);
+    }
+
+    let unidades: UnidadeDirectoryOption[] = [];
+    if (unidadeId === null && !error) {
+        const directory = await getUnidadeDirectory();
+        unidades = directory.data ?? [];
+        error = directory.error;
     }
 
     const result = unidadeId ? await getUnidadeSocialChannels(unidadeId) : null;
@@ -33,6 +47,7 @@ export default async function CanaisPage({ searchParams }: CanaisPageProps) {
             unidadeId={unidadeId}
             channels={result?.data ?? []}
             error={error ?? (result && result.data === null ? result.error : null)}
+            unidades={unidades}
         />
     );
 }

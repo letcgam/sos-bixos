@@ -1,15 +1,18 @@
 import Link from 'next/link';
 import { ArrowLeft } from 'lucide-react';
 import type { UnidadeSocialChannel } from '@/lib/unidade-social';
+import type { UnidadeDirectoryOption } from '@/lib/supabase-admin';
 import { SocialChannelGrid } from './social-channel-grid';
+import { UnidadeSearch } from './unidade-search';
 
 type CanaisPageViewProps = {
     unidadeId: number | null;
     channels: UnidadeSocialChannel[];
     error: string | null;
+    unidades: UnidadeDirectoryOption[];
 };
 
-export function CanaisPageView({ unidadeId, channels, error }: CanaisPageViewProps) {
+export function CanaisPageView({ unidadeId, channels, error, unidades }: CanaisPageViewProps) {
     return (
         <main className="flex flex-1 flex-col items-center px-5 py-8 text-foreground sm:px-6 sm:py-12">
             <section className="w-full max-w-5xl">
@@ -42,9 +45,7 @@ export function CanaisPageView({ unidadeId, channels, error }: CanaisPageViewPro
                         {error}
                     </p>
                 ) : unidadeId === null ? (
-                    <p className="mt-12 rounded-xl border border-slate-200 bg-white px-5 py-4 text-slate-600 dark:border-slate-800 dark:bg-neutral-900 dark:text-slate-300">
-                        Informe o ID da unidade na URL inicial, por exemplo <code>/?unidade=1</code>, para visualizar os canais.
-                    </p>
+                    <UnidadeSearch unidades={unidades} />
                 ) : channels.length === 0 ? (
                     <p className="mt-12 rounded-xl border border-slate-200 bg-white px-5 py-4 text-slate-600 dark:border-slate-800 dark:bg-neutral-900 dark:text-slate-300">
                         Ainda não há canais cadastrados para esta unidade.

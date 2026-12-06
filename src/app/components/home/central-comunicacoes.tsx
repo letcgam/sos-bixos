@@ -36,15 +36,13 @@ export function CentralComunicacao({ unidadeId }: Readonly<{ unidadeId: number |
             <p className="text-md sm:text-lg sm:text-center text-slate-700 dark:text-slate-300 max-w-lg">
                 Fique por dentro de eventos, avisos acadêmicos, vagas de estágio e troque experiências com outros estudantes diretamente nos nossos canais e grupos oficiais.
             </p>
-            {unidadeId !== null && (
-                <Button
-                    href={`/canais?unidade=${unidadeId}`}
-                    variant="primary"
-                    className="mt-5"
-                >
-                    Ver canais
-                </Button>
-            )}
+            <Button
+                href={`/canais` + (unidadeId ? `/?unidade=${unidadeId}` : '/')}
+                variant="primary"
+                className="mt-5"
+            >
+                Ver canais
+            </Button>
 
             <div className="social-icons-viewport mt-6 w-full max-w-xs overflow-hidden text-indigo-800 dark:text-indigo-400" aria-hidden="true">
                 <div className="social-icons-marquee flex w-max">

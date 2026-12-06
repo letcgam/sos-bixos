@@ -1150,9 +1150,74 @@ export async function getUnidadeSocialChannels(
     };
 }
 
+export type UnidadeDirectoryOption = {
+    id: number;
+    nome: string;
+    cidade: string;
+    estado: string;
+    logoUrl: string | null;
+    instituicaoLogoUrl: string | null;
+};
+
+export async function getUnidadeDirectory(): Promise<
+    { data: UnidadeDirectoryOption[]; error: null }
+    | { data: null; error: string }
+> {
+    const supabase = createAdminClient();
+    if (!supabase) {
+        return { data: null, error: 'Configure o Supabase no ambiente do servidor.' };
+    }
+
+    const { data, error } = await supabase
+        .from('unidade')
+        .select(`
+            id, nome, cidade, estado, logo_url,
+            instituicao:instituicao!unidade_instituicao_id_fkey (logo_url)
+        `)
+        .order('estado')
+        .order('cidade')
+        .order('nome');
+
+    if (error) {
+        console.error('Failed to load unit directory:', error);
+        return { data: null, error: 'Não foi possível carregar a lista de unidades.' };
+    }
+
+    return {
+        data: (data ?? []).flatMap((unidade): UnidadeDirectoryOption[] => {
+            const id = unidade.id;
+            const nome = typeof unidade.nome === 'string' ? unidade.nome.trim() : '';
+            const cidade = typeof unidade.cidade === 'string' ? unidade.cidade.trim() : '';
+            const estado = typeof unidade.estado === 'string' ? unidade.estado.trim() : '';
+            const rawInstituicao = Array.isArray(unidade.instituicao)
+                ? unidade.instituicao[0]
+                : unidade.instituicao;
+            const instituicaoLogoUrl = typeof rawInstituicao?.logo_url === 'string'
+                ? rawInstituicao.logo_url.trim() || null
+                : null;
+            const logoUrl = typeof unidade.logo_url === 'string'
+                ? unidade.logo_url.trim() || null
+                : null;
+
+            if (
+                !Number.isSafeInteger(id)
+                || id <= 0
+                || !nome
+                || !cidade
+                || !estado
+            ) {
+                return [];
+            }
+
+            return [{ id, nome, cidade, estado, logoUrl, instituicaoLogoUrl }];
+        }),
+        error: null,
+    };
+}
+
 export async function getUnidadeIdForUser(
     userId: string,
-): Promise<{ unidadeId: number; error: null } | { unidadeId: null; error: string }> {
+): Promise<{ unidadeId: number; error: null } | { unidadeId: null; error: string | null }> {
     const supabase = createAdminClient();
     if (!supabase) {
         return { unidadeId: null, error: 'Configure o Supabase no ambiente do servidor.' };
@@ -1171,7 +1236,7 @@ export async function getUnidadeIdForUser(
 
     const unidadeId = data?.unidade_id;
     if (typeof unidadeId !== 'number' || !Number.isSafeInteger(unidadeId) || unidadeId <= 0) {
-        return { unidadeId: null, error: 'Não foi possível encontrar uma unidade vinculada ao seu perfil.' };
+        return { unidadeId: null, error: null };
     }
 
     return { unidadeId, error: null };
