@@ -1150,6 +1150,33 @@ export async function getUnidadeSocialChannels(
     };
 }
 
+export async function getUnidadeIdForUser(
+    userId: string,
+): Promise<{ unidadeId: number; error: null } | { unidadeId: null; error: string }> {
+    const supabase = createAdminClient();
+    if (!supabase) {
+        return { unidadeId: null, error: 'Configure o Supabase no ambiente do servidor.' };
+    }
+
+    const { data, error } = await supabase
+        .from('perfil')
+        .select('unidade_id')
+        .eq('id', userId)
+        .maybeSingle();
+
+    if (error) {
+        console.error('Failed to load unit for authenticated user:', error);
+        return { unidadeId: null, error: 'Não foi possível carregar a unidade do seu perfil.' };
+    }
+
+    const unidadeId = data?.unidade_id;
+    if (typeof unidadeId !== 'number' || !Number.isSafeInteger(unidadeId) || unidadeId <= 0) {
+        return { unidadeId: null, error: 'Não foi possível encontrar uma unidade vinculada ao seu perfil.' };
+    }
+
+    return { unidadeId, error: null };
+}
+
 export async function updateUnidadeSocialChannelsForUser(
     userId: string,
     channels: Omit<UnidadeSocialChannel, 'id'>[],

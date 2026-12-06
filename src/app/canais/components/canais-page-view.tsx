@@ -37,13 +37,13 @@ export function CanaisPageView({ unidadeId, channels, error }: CanaisPageViewPro
                     </div>
                 </div>
 
-                {unidadeId === null ? (
-                    <p className="mt-12 rounded-xl border border-slate-200 bg-white px-5 py-4 text-slate-600 dark:border-slate-800 dark:bg-neutral-900 dark:text-slate-300">
-                        Informe o ID da unidade na URL inicial, por exemplo <code>/?unidade=1</code>, para visualizar os canais.
-                    </p>
-                ) : error ? (
+                {error ? (
                     <p role="alert" className="mt-12 rounded-xl border border-red-300 bg-red-50 px-5 py-4 text-red-800 dark:border-red-900 dark:bg-red-950/40 dark:text-red-200">
                         {error}
+                    </p>
+                ) : unidadeId === null ? (
+                    <p className="mt-12 rounded-xl border border-slate-200 bg-white px-5 py-4 text-slate-600 dark:border-slate-800 dark:bg-neutral-900 dark:text-slate-300">
+                        Informe o ID da unidade na URL inicial, por exemplo <code>/?unidade=1</code>, para visualizar os canais.
                     </p>
                 ) : channels.length === 0 ? (
                     <p className="mt-12 rounded-xl border border-slate-200 bg-white px-5 py-4 text-slate-600 dark:border-slate-800 dark:bg-neutral-900 dark:text-slate-300">
