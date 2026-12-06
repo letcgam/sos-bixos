@@ -1,11 +1,7 @@
 import Link from 'next/link';
 import { ArrowLeft } from 'lucide-react';
 import type { UnidadeSocialChannel } from '@/lib/unidade-social';
-import {
-    groupChannelsByPlatform,
-    SocialChannelNavigation,
-    SocialChannelSections,
-} from './social-channel-sections';
+import { SocialChannelGrid } from './social-channel-grid';
 
 type CanaisPageViewProps = {
     unidadeId: number | null;
@@ -14,8 +10,6 @@ type CanaisPageViewProps = {
 };
 
 export function CanaisPageView({ unidadeId, channels, error }: CanaisPageViewProps) {
-    const sections = groupChannelsByPlatform(channels);
-
     return (
         <main className="flex flex-1 flex-col items-center px-5 py-8 text-foreground sm:px-6 sm:py-12">
             <section className="w-full max-w-5xl">
@@ -40,9 +34,6 @@ export function CanaisPageView({ unidadeId, channels, error }: CanaisPageViewPro
                         <p className="mt-4 max-w-2xl text-base leading-7 text-slate-700 sm:text-lg dark:text-slate-300">
                             Conecte-se com a comunidade e acompanhe as novidades da sua unidade.
                         </p>
-                        {unidadeId !== null && sections.length > 0 && (
-                            <SocialChannelNavigation sections={sections} />
-                        )}
                     </div>
                 </div>
 
@@ -59,7 +50,7 @@ export function CanaisPageView({ unidadeId, channels, error }: CanaisPageViewPro
                         Ainda não há canais cadastrados para esta unidade.
                     </p>
                 ) : (
-                    <SocialChannelSections sections={sections} />
+                    <SocialChannelGrid channels={channels} />
                 )}
             </section>
         </main>
