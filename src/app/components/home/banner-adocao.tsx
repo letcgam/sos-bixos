@@ -7,18 +7,18 @@ export function BannerAdocao({ isAuthenticated }: Readonly<{ isAuthenticated: bo
     const CTA = 
         isAuthenticated ? {
             btn: "Inscrição",
-            href: "#",
+            href: "/adocao/cadastro",
             description: "Complete sua inscrição como calouro ou veterano."
         } : {
             btn: "Criar meu cadastro",
-            href: "#",
+            href: "/cadastro",
             description: "Crie sua conta de estudante para dar o primeiro passo."
         }
 
     return (
         <section
             aria-labelledby="banner-adocao-title"
-            className="relative isolate mt-6 w-full max-w-6xl overflow-hidden rounded-3xl border border-indigo-100 bg-gradient-to-br from-indigo-50 via-white to-violet-100 shadow-sm dark:border-indigo-900/70 dark:from-indigo-950 dark:via-neutral-900 dark:to-violet-950"
+            className="relative isolate mt-6 w-full max-w-6xl overflow-hidden rounded-3xl border border-indigo-100 bg-gradient-to-br from-indigo-50 via-white to-violet-100 dark:border-indigo-900/70 dark:from-indigo-950 dark:via-neutral-900 dark:to-violet-950"
         >
             <div
                 aria-hidden="true"
@@ -43,7 +43,7 @@ export function BannerAdocao({ isAuthenticated }: Readonly<{ isAuthenticated: bo
                     </p>
 
                     <div className="mt-6 gap-3 flex flex-col items-start">
-                        <Button href="#" size="sm" icon={Info} variant="outline">
+                        <Button href="/adocao" size="sm" icon={Info} variant="outline">
                             Saiba mais
                         </Button>
                         <Button href={ CTA.href } size="md" icon={ArrowRight} iconPosition="right">
@@ -61,8 +61,9 @@ export function BannerAdocao({ isAuthenticated }: Readonly<{ isAuthenticated: bo
                 >
                     <Image
                         src={studentsImage}
-                        alt="Ilustração de estudantes sorrindo olhando para um celular"
+                        alt=""
                         className="h-auto w-full object-contain max-h-50"
+                        sizes="(max-width: 640px) 100vw, (max-width: 768px) 50vw, 33vw"
                     />
                 </div>
             </div>
