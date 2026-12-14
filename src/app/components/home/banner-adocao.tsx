@@ -1,21 +1,35 @@
-import { ArrowRight, HeartHandshake, Sparkles } from 'lucide-react';
+import Image from 'next/image';
+import { ArrowRight, HeartHandshake, Info } from 'lucide-react';
+import studentsImage from '@/assets/images/students-looking-at-smatphone.webp';
 import { Button } from '../button';
 
 export function BannerAdocao({ isAuthenticated }: Readonly<{ isAuthenticated: boolean }>) {
-    const signupHref = isAuthenticated ? '/adocao/cadastro' : '/cadastro';
+    const CTA = 
+        isAuthenticated ? {
+            btn: "Inscrição",
+            href: "#",
+            description: "Complete sua inscrição como calouro ou veterano."
+        } : {
+            btn: "Criar meu cadastro",
+            href: "#",
+            description: "Crie sua conta de estudante para dar o primeiro passo."
+        }
 
     return (
         <section
             aria-labelledby="banner-adocao-title"
-            className="relative isolate mt-6 w-full max-w-6xl overflow-hidden rounded-3xl border border-indigo-100 bg-gradient-to-br from-indigo-50 via-white to-violet-100 p-6 shadow-sm dark:border-indigo-900/70 dark:from-indigo-950 dark:via-neutral-900 dark:to-violet-950 sm:p-8 lg:p-10"
+            className="relative isolate mt-6 w-full max-w-6xl overflow-hidden rounded-3xl border border-indigo-100 bg-gradient-to-br from-indigo-50 via-white to-violet-100 shadow-sm dark:border-indigo-900/70 dark:from-indigo-950 dark:via-neutral-900 dark:to-violet-950"
         >
             <div
                 aria-hidden="true"
                 className="pointer-events-none absolute -right-12 -top-16 h-56 w-56 rounded-full bg-indigo-200/40 blur-3xl dark:bg-indigo-500/10"
             />
 
-            <div className="relative flex flex-col items-start gap-6 sm:flex-row sm:items-center sm:justify-between sm:gap-10">
-                <div className="max-w-2xl">
+            <div className="relative flex flex-col items-start sm:flex-row sm:items-end sm:justify-between">
+                <div className="max-w-2xl py-6 px-9">
+                    <div className="border-2 w-min mb-2 aspect-square p-1 rounded-full text-indigo-700 dark:text-indigo-400">
+                        <HeartHandshake strokeWidth={1.2} size={36}/>
+                    </div>
                     <h2
                         id="banner-adocao-title"
                         className="text-2xl font-bold tracking-tight text-slate-950 dark:text-white sm:text-3xl"
@@ -28,23 +42,28 @@ export function BannerAdocao({ isAuthenticated }: Readonly<{ isAuthenticated: bo
                         quem está chegando.
                     </p>
 
-                    <div className="mt-6 flex flex-col items-start gap-3">
-                        <Button href={signupHref} size="lg" icon={ArrowRight} iconPosition="right">
-                            {isAuthenticated ? 'Inscrição' : 'Criar meu cadastro'}
+                    <div className="mt-6 gap-3 flex flex-col items-start">
+                        <Button href="#" size="sm" icon={Info} variant="outline">
+                            Saiba mais
+                        </Button>
+                        <Button href={ CTA.href } size="md" icon={ArrowRight} iconPosition="right">
+                            { CTA.btn }
                         </Button>
                         <span className="text-xs text-slate-600 dark:text-slate-400">
-                            {isAuthenticated
-                                ? 'Complete sua inscrição como calouro ou veterano.'
-                                : 'Crie sua conta de estudante para dar o primeiro passo.'}
+                            { CTA.description }
                         </span>
                     </div>
                 </div>
 
                 <div
                     aria-hidden="true"
-                    className="hidden shrink-0 items-center justify-center rounded-full bg-white/70 p-7 text-indigo-600 shadow-sm ring-1 ring-indigo-100 dark:bg-neutral-900/70 dark:text-indigo-300 dark:ring-indigo-900 sm:flex"
+                    className="w-full md:w-1/3 sm:w-1/2 flex items-end justify-center px-6 sm:pl-0 sm:pt-6"
                 >
-                    <HeartHandshake className="h-20 w-20" strokeWidth={1.5} />
+                    <Image
+                        src={studentsImage}
+                        alt="Ilustração de estudantes sorrindo olhando para um celular"
+                        className="h-auto w-full object-contain max-h-50"
+                    />
                 </div>
             </div>
         </section>
