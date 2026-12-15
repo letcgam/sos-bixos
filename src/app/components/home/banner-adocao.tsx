@@ -18,7 +18,7 @@ export function BannerAdocao({ isAuthenticated }: Readonly<{ isAuthenticated: bo
     return (
         <section
             aria-labelledby="banner-adocao-title"
-            className="relative isolate mt-6 w-full max-w-6xl overflow-hidden rounded-3xl border border-indigo-100 bg-gradient-to-br from-indigo-50 via-white to-violet-100 dark:border-indigo-900/70 dark:from-indigo-950 dark:via-neutral-900 dark:to-violet-950"
+            className="relative isolate m-4 max-w-6xl overflow-hidden rounded-3xl border border-indigo-100 bg-gradient-to-br from-indigo-50 via-white to-violet-100 dark:border-indigo-900/70 dark:from-indigo-950 dark:via-neutral-900 dark:to-violet-950"
         >
             <div
                 aria-hidden="true"

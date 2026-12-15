@@ -15,7 +15,7 @@ export default async function Home({ searchParams }: HomePageProps) {
     const { data: { user } } = await supabase.auth.getUser();
 
     return (
-        <main className="flex flex-col items-center justify-center gap-6 bg-background px-6 text-foreground">
+        <main className="flex flex-col items-center justify-center py-4 bg-background text-foreground">
             <BannerAdocao isAuthenticated={Boolean(user)} />
             {<CentralComunicacao unidadeId={unidadeId} />}
 

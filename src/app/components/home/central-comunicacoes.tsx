@@ -30,7 +30,7 @@ const socialIconsRendered = socialIcons.map(({ name, Icon }) => (
 
 export function CentralComunicacao({ unidadeId }: Readonly<{ unidadeId: number | null }>) {
     return (
-        <div className="w-full flex flex-col items-center bg-neutral-50 dark:bg-neutral-900 p-6 rounded-xl shadow-md">
+        <div className="w-full flex flex-col items-center bg-neutral-50 dark:bg-neutral-800 my-4 p-8 shadow-md">
             <Logo isSquare={true} turnOIntoIcon={true} />
             <h1 className="text-4xl sm:text-5xl my-4">Conecte-se!</h1>
             <p className="text-md sm:text-lg sm:text-center text-slate-700 dark:text-slate-300 max-w-lg">
