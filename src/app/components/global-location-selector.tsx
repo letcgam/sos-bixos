@@ -156,7 +156,7 @@ export function GlobalLocationSelector() {
             </div>
 
             {isSelectorOpen && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+                <div className="fixed inset-0 z-50 flex items-center justify-center p-4 backdrop-blur-xs">
                     <button
                         type="button"
                         aria-label="Fechar seleção de instituição ou unidade"
@@ -167,7 +167,7 @@ export function GlobalLocationSelector() {
                         role="dialog"
                         aria-modal="true"
                         aria-labelledby="global-location-title"
-                        className="relative z-10 max-h-[90vh] w-full max-w-2xl overflow-y-auto overscroll-contain rounded-2xl bg-white p-5 shadow-xl dark:bg-neutral-900 sm:p-7"
+                        className="relative z-10 max-h-[90vh] w-full max-w-2xl overflow-y-auto overscroll-contain rounded-2xl bg-white p-5 shadow-xl dark:bg-neutral-900 sm:p-7 border border-neutral-600"
                     >
                         <div className="flex items-start justify-between gap-4">
                             <div>
