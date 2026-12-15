@@ -1157,6 +1157,93 @@ export async function getUnidadeSocialChannels(
     };
 }
 
+export async function getInstitutionSocialChannels(
+    institutionId: number,
+): Promise<{ data: UnidadeSocialChannel[]; error: null } | { data: null; error: string }> {
+    const supabase = createAdminClient();
+    if (!supabase) {
+        return { data: null, error: 'Configure o Supabase no ambiente do servidor.' };
+    }
+
+    const { data: institution, error: institutionError } = await supabase
+        .from('instituicao')
+        .select('id')
+        .eq('id', institutionId)
+        .maybeSingle();
+
+    if (institutionError) {
+        console.error('Failed to validate institution for social channel listing:', institutionError);
+        return { data: null, error: 'Não foi possível verificar a instituição selecionada.' };
+    }
+
+    if (!institution) {
+        return { data: null, error: 'A instituição selecionada não foi encontrada.' };
+    }
+
+    const { data: units, error: unitsError } = await supabase
+        .from('unidade')
+        .select('id, nome')
+        .eq('instituicao_id', institutionId);
+
+    if (unitsError) {
+        console.error('Failed to load institution units for social channel listing:', unitsError);
+        return { data: null, error: 'Não foi possível carregar as unidades da instituição.' };
+    }
+
+    const unitsById = new Map<number, string>(
+        (units ?? [])
+            .filter((unit) => (
+                Number.isSafeInteger(unit.id)
+                && unit.id > 0
+                && typeof unit.nome === 'string'
+                && unit.nome.trim().length > 0
+                && unit.nome.trim().length > 0
+            ))
+            .map((unit) => [unit.id, unit.nome.trim()]),
+    );
+    if (unitsById.size === 0) {
+        return { data: [], error: null };
+    }
+
+    const { data: channels, error: channelsError } = await supabase
+        .from('unidade_rede_social')
+        .select('id, unidade_id, plataforma, nome, descricao, url, username, tipo')
+        .in('unidade_id', [...unitsById.keys()])
+        .order('unidade_id')
+        .order('ordem')
+        .order('id');
+
+    if (channelsError) {
+        console.error('Failed to load institution social channels:', channelsError);
+        return { data: null, error: 'Não foi possível carregar os canais da instituição.' };
+    }
+
+    type InstitutionSocialChannel = UnidadeSocialChannel & {
+        unidade: { id: number; nome: string };
+    };
+    const parsedChannels: (InstitutionSocialChannel | null)[] = (channels ?? []).map((channel) => {
+        const parsedChannel = parseUnidadeSocialChannel(channel);
+        const unitId = Number(channel.unidade_id);
+        const unitName = unitsById.get(unitId);
+
+        return parsedChannel && unitName
+            ? { ...parsedChannel, unidade: { id: unitId, nome: unitName } }
+            : null;
+    });
+
+    if (parsedChannels.some((channel) => channel === null)) {
+        console.error('Failed to parse institution social channels from the database.');
+        return { data: null, error: 'Há canais inválidos cadastrados para esta instituição.' };
+    }
+
+    return {
+        data: parsedChannels.filter(
+            (channel): channel is InstitutionSocialChannel => channel !== null,
+        ),
+        error: null,
+    };
+}
+
 export type UnidadeDirectoryOption = {
     id: number;
     nome: string;

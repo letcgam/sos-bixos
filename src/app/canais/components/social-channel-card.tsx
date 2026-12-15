@@ -43,6 +43,11 @@ export function SocialChannelCard({ channel }: { channel: UnidadeSocialChannel }
                         <h3 className="text-xl font-bold text-slate-900 dark:text-white">{channel.name}</h3>
                     </div>
                 </div>
+                {channel.unidade && (
+                    <p className="mt-4 w-fit rounded-full bg-indigo-50 px-3 py-1 text-xs font-medium text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300">
+                        Unidade {channel.unidade.nome}
+                    </p>
+                )}
                 {channel.description && (
                     <p className="mt-5 flex-1 text-sm leading-6 text-slate-600 dark:text-slate-300">
                         {channel.description}

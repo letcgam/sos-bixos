@@ -33,9 +33,13 @@ const socialIconsRendered = socialIcons.map(({ name, Icon }) => (
 
 export function CentralComunicacao({ unidadeId }: Readonly<{ unidadeId: number | null }>) {
     const { selection } = useGlobalLocation();
-    const selectedUnitId = selection
-        ? selection.tipo === 'unidade' ? selection.id : null
-        : unidadeId;
+    const channelsHref = selection?.tipo === 'unidade'
+        ? `/canais?unidade=${selection.id}`
+        : selection?.tipo === 'instituicao'
+            ? `/canais?instituicao=${selection.id}`
+            : unidadeId
+                ? `/canais?unidade=${unidadeId}`
+                : '/canais';
 
     return (
         <div className="w-full flex flex-col items-center bg-neutral-50 dark:bg-neutral-900 p-6 rounded-xl shadow-md">
@@ -45,7 +49,7 @@ export function CentralComunicacao({ unidadeId }: Readonly<{ unidadeId: number |
                 Fique por dentro de eventos, avisos acadêmicos, vagas de estágio e troque experiências com outros estudantes diretamente nos nossos canais e grupos oficiais.
             </p>
             <Button
-                href={selectedUnitId ? `/canais?unidade=${selectedUnitId}` : '/canais'}
+                href={channelsHref}
                 variant="primary"
                 className="mt-5"
             >
