@@ -17,13 +17,13 @@ export default async function CanaisPage({ searchParams }: CanaisPageProps) {
     const { unidade } = await searchParams;
     const supabase = createClient(await cookies());
     const { data: { user }, error: authError } = await supabase.auth.getUser();
-    let unidadeId: number | null = null;
+    let unidadeId: number | null = parseUnidadeId(unidade);
     let error: string | null = null;
 
-    if (authError && authError.name !== 'AuthSessionMissingError') {
+    if (unidadeId === null && authError && authError.name !== 'AuthSessionMissingError') {
         console.error('Failed to resolve the current user for channel listing:', authError);
         error = 'Não foi possível verificar sua sessão. Tente novamente.';
-    } else if (user) {
+    } else if (unidadeId === null && user) {
         const userUnit = await getUnidadeIdForUser(user.id);
         unidadeId = userUnit.unidadeId;
         error = userUnit.error;
