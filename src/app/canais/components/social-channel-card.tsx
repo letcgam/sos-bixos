@@ -1,4 +1,4 @@
-import { ArrowUpRight, UserRound, UserRoundGroup, University } from 'lucide-react';
+import { ArrowUpRight } from 'lucide-react';
 import { Button } from '../../components/button';
 import { SOCIAL_PLATFORM_LABELS, type UnidadeSocialChannel } from '@/lib/unidade-social';
 import { SOCIAL_PLATFORM_METADATA } from './social-platforms';
@@ -18,13 +18,6 @@ function getChannelActionLabel(channel: UnidadeSocialChannel): string {
 export function SocialChannelCard({ channel }: { channel: UnidadeSocialChannel }) {
     const metadata = SOCIAL_PLATFORM_METADATA[channel.platform];
     const Icon = metadata.Icon;
-    const whatsappIcon = channel.platform === 'whatsapp' && channel.type
-        ? channel.type === 'group'
-            ? <UserRoundGroup aria-hidden="true" className="h-10 w-10" />
-            : channel.type === 'entity'
-                ? <University aria-hidden="true" className="h-10 w-10" />
-                : <UserRound aria-hidden="true" className="h-10 w-10" />
-        : <Icon aria-hidden="true" className="h-10 w-10" />;
 
     return (
         <article className="group relative overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-md dark:border-slate-800 dark:bg-neutral-800">
@@ -32,7 +25,7 @@ export function SocialChannelCard({ channel }: { channel: UnidadeSocialChannel }
             <div className="flex h-full flex-col p-6">
                 <div className="flex items-center gap-4">
                     <span className={`flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl ${metadata.iconStyle}`}>
-                        {whatsappIcon}
+                        <Icon aria-hidden="true" className="h-10 w-10" />
                     </span>
                     <div>
                         <p className="mb-1 text-xs font-bold uppercase tracking-[0.16em] text-slate-500 dark:text-slate-400">
@@ -43,8 +36,13 @@ export function SocialChannelCard({ channel }: { channel: UnidadeSocialChannel }
                         <h3 className="text-xl font-bold text-slate-900 dark:text-white">{channel.name}</h3>
                     </div>
                 </div>
+                {channel.unidade && (
+                    <p className="mt-2 w-fit rounded-full bg-indigo-50 px-3 py-1 text-xs font-medium text-neutral-700 dark:bg-neutral-950 dark:text-white">
+                        <span className="text-neutral-500 dark:text-neutral-400">Unidade: </span> {channel.unidade.nome}
+                    </p>
+                )}
                 {channel.description && (
-                    <p className="mt-5 flex-1 text-sm leading-6 text-slate-600 dark:text-slate-300">
+                    <p className="mt-2 flex-1 text-sm leading-6 text-slate-600 dark:text-slate-300">
                         {channel.description}
                     </p>
                 )}

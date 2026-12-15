@@ -21,6 +21,10 @@ export type UnidadeSocialChannel = {
     url: string;
     username: string;
     type: WhatsAppChannelType | null;
+    unidade?: {
+        id: number;
+        nome: string;
+    };
 };
 
 export const SOCIAL_PLATFORM_LABELS: Record<SocialPlatform, string> = {

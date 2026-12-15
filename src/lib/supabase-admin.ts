@@ -24,18 +24,21 @@ export type StaffProfileSummary = {
     fotoPerfilUrl: string | null;
     funcao: ProfileFunction | null;
     unidade: {
+        id: number | null;
         nome: string | null;
         cidade: string | null;
         estado: string | null;
         endereco: string | null;
         logo_url: string | null;
         instituicao: {
+            id: number | null;
             nome: string | null;
             sigla: string | null;
             logo_url: string | null;
         } | null;
     } | null;
     instituicao: {
+        id: number | null;
         nome: string | null;
         sigla: string | null;
         logo_url: string | null;
@@ -312,12 +315,14 @@ export async function getStaffProfileSummary(
             funcao,
             foto_perfil_url,
             unidade:unidade!perfil_unidade_id_fkey (
+                id,
                 nome,
                 cidade,
                 estado,
                 endereco,
                 logo_url,
                 instituicao:instituicao!unidade_instituicao_id_fkey (
+                    id,
                     nome,
                     sigla,
                     logo_url
@@ -332,6 +337,7 @@ export async function getStaffProfileSummary(
     const rawunidade = Array.isArray(data.unidade) ? data.unidade[0] ?? null : data.unidade ?? null;
     const unidade = rawunidade
         ? {
+            id: typeof rawunidade.id === 'number' ? rawunidade.id : null,
             nome: typeof rawunidade.nome === 'string' ? rawunidade.nome : null,
             cidade: typeof rawunidade.cidade === 'string' ? rawunidade.cidade : null,
             estado: typeof rawunidade.estado === 'string' ? rawunidade.estado : null,
@@ -344,6 +350,7 @@ export async function getStaffProfileSummary(
 
                 return rawinstituicao
                     ? {
+                        id: typeof rawinstituicao.id === 'number' ? rawinstituicao.id : null,
                         nome: typeof rawinstituicao.nome === 'string' ? rawinstituicao.nome : null,
                         sigla: typeof rawinstituicao.sigla === 'string' ? rawinstituicao.sigla : null,
                         logo_url: typeof rawinstituicao.logo_url === 'string' ? rawinstituicao.logo_url : null,
@@ -1150,6 +1157,92 @@ export async function getUnidadeSocialChannels(
     };
 }
 
+export async function getInstitutionSocialChannels(
+    institutionId: number,
+): Promise<{ data: UnidadeSocialChannel[]; error: null } | { data: null; error: string }> {
+    const supabase = createAdminClient();
+    if (!supabase) {
+        return { data: null, error: 'Configure o Supabase no ambiente do servidor.' };
+    }
+
+    const { data: institution, error: institutionError } = await supabase
+        .from('instituicao')
+        .select('id')
+        .eq('id', institutionId)
+        .maybeSingle();
+
+    if (institutionError) {
+        console.error('Failed to validate institution for social channel listing:', institutionError);
+        return { data: null, error: 'Não foi possível verificar a instituição selecionada.' };
+    }
+
+    if (!institution) {
+        return { data: null, error: 'A instituição selecionada não foi encontrada.' };
+    }
+
+    const { data: units, error: unitsError } = await supabase
+        .from('unidade')
+        .select('id, nome')
+        .eq('instituicao_id', institutionId);
+
+    if (unitsError) {
+        console.error('Failed to load institution units for social channel listing:', unitsError);
+        return { data: null, error: 'Não foi possível carregar as unidades da instituição.' };
+    }
+
+    const unitsById = new Map<number, string>(
+        (units ?? [])
+            .filter((unit) => (
+                Number.isSafeInteger(unit.id)
+                && unit.id > 0
+                && typeof unit.nome === 'string'
+                && unit.nome.trim().length > 0
+            ))
+            .map((unit) => [unit.id, unit.nome.trim()]),
+    );
+    if (unitsById.size === 0) {
+        return { data: [], error: null };
+    }
+
+    const { data: channels, error: channelsError } = await supabase
+        .from('unidade_rede_social')
+        .select('id, unidade_id, plataforma, nome, descricao, url, username, tipo')
+        .in('unidade_id', [...unitsById.keys()])
+        .order('unidade_id')
+        .order('ordem')
+        .order('id');
+
+    if (channelsError) {
+        console.error('Failed to load institution social channels:', channelsError);
+        return { data: null, error: 'Não foi possível carregar os canais da instituição.' };
+    }
+
+    type InstitutionSocialChannel = UnidadeSocialChannel & {
+        unidade: { id: number; nome: string };
+    };
+    const parsedChannels: (InstitutionSocialChannel | null)[] = (channels ?? []).map((channel) => {
+        const parsedChannel = parseUnidadeSocialChannel(channel);
+        const unitId = Number(channel.unidade_id);
+        const unitName = unitsById.get(unitId);
+
+        return parsedChannel && unitName
+            ? { ...parsedChannel, unidade: { id: unitId, nome: unitName } }
+            : null;
+    });
+
+    if (parsedChannels.some((channel) => channel === null)) {
+        console.error('Failed to parse institution social channels from the database.');
+        return { data: null, error: 'Há canais inválidos cadastrados para esta instituição.' };
+    }
+
+    return {
+        data: parsedChannels.filter(
+            (channel): channel is InstitutionSocialChannel => channel !== null,
+        ),
+        error: null,
+    };
+}
+
 export type UnidadeDirectoryOption = {
     id: number;
     nome: string;
@@ -1158,6 +1251,101 @@ export type UnidadeDirectoryOption = {
     logoUrl: string | null;
     instituicaoLogoUrl: string | null;
 };
+
+export type GlobalLocationDirectory = {
+    instituicoes: {
+        id: number;
+        nome: string;
+        sigla: string | null;
+        logoUrl: string | null;
+    }[];
+    unidades: {
+        id: number;
+        nome: string;
+        instituicaoId: number;
+        cidade: string;
+        estado: string;
+        logoUrl: string | null;
+    }[];
+};
+
+export async function getGlobalLocationDirectory(): Promise<
+    { data: GlobalLocationDirectory; error: null }
+    | { data: null; error: string }
+> {
+    const supabase = createAdminClient();
+    if (!supabase) {
+        return { data: null, error: 'Configure o Supabase no ambiente do servidor.' };
+    }
+
+    const { data: institutions, error: institutionsError } = await supabase
+        .from('instituicao')
+        .select('id, nome, sigla, logo_url')
+        .order('nome');
+
+    if (institutionsError) {
+        console.error('Failed to load institutions for global location selection:', institutionsError);
+        return { data: null, error: 'Não foi possível carregar as instituições.' };
+    }
+
+    const { data: units, error: unitsError } = await supabase
+        .from('unidade')
+        .select('id, nome, instituicao_id, cidade, estado, logo_url')
+        .order('estado')
+        .order('cidade')
+        .order('nome');
+
+    if (unitsError) {
+        console.error('Failed to load units for global location selection:', unitsError);
+        return { data: null, error: 'Não foi possível carregar as unidades.' };
+    }
+
+    return {
+        data: {
+            instituicoes: (institutions ?? []).flatMap((institution) => {
+                const nome = typeof institution.nome === 'string' ? institution.nome.trim() : '';
+
+                if (!Number.isSafeInteger(institution.id) || institution.id <= 0 || !nome) {
+                    return [];
+                }
+
+                return [{
+                    id: institution.id,
+                    nome,
+                    sigla: typeof institution.sigla === 'string' ? institution.sigla.trim() || null : null,
+                    logoUrl: typeof institution.logo_url === 'string'
+                        ? institution.logo_url.trim() || null
+                        : null,
+                }];
+            }),
+            unidades: (units ?? []).flatMap((unit) => {
+                const nome = typeof unit.nome === 'string' ? unit.nome.trim() : '';
+                const cidade = typeof unit.cidade === 'string' ? unit.cidade.trim() : '';
+                const estado = typeof unit.estado === 'string' ? unit.estado.trim() : '';
+
+                if (
+                    !Number.isSafeInteger(unit.id)
+                    || unit.id <= 0
+                    || !Number.isSafeInteger(unit.instituicao_id)
+                    || unit.instituicao_id <= 0
+                    || !nome
+                ) {
+                    return [];
+                }
+
+                return [{
+                    id: unit.id,
+                    nome,
+                    instituicaoId: unit.instituicao_id,
+                    cidade,
+                    estado,
+                    logoUrl: typeof unit.logo_url === 'string' ? unit.logo_url.trim() || null : null,
+                }];
+            }),
+        },
+        error: null,
+    };
+}
 
 export async function getUnidadeDirectory(): Promise<
     { data: UnidadeDirectoryOption[]; error: null }
