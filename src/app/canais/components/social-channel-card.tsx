@@ -1,4 +1,4 @@
-import { ArrowUpRight, UserRound, UserRoundGroup, University } from 'lucide-react';
+import { ArrowUpRight } from 'lucide-react';
 import { Button } from '../../components/button';
 import { SOCIAL_PLATFORM_LABELS, type UnidadeSocialChannel } from '@/lib/unidade-social';
 import { SOCIAL_PLATFORM_METADATA } from './social-platforms';

@@ -1197,7 +1197,6 @@ export async function getInstitutionSocialChannels(
                 && unit.id > 0
                 && typeof unit.nome === 'string'
                 && unit.nome.trim().length > 0
-                && unit.nome.trim().length > 0
             ))
             .map((unit) => [unit.id, unit.nome.trim()]),
     );

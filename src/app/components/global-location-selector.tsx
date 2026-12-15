@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
-import { Check, ChevronDown, Eraser, MapPin, X } from 'lucide-react';
+import { Check, Eraser, MapPin, X } from 'lucide-react';
 import { Button } from '@/app/components/button';
 import { Select, type SelectOption } from '@/app/components/select';
 import { useGlobalLocation, type GlobalLocationSelection } from './global-location-provider';
