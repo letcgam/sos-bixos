@@ -11,6 +11,8 @@ export function GlobalLocationSelector() {
     const {
         selection,
         authenticatedSelection,
+        isSelectorOpen,
+        setSelectorOpen,
         setSelection,
         directory,
         directoryError,
@@ -18,7 +20,6 @@ export function GlobalLocationSelector() {
     } = useGlobalLocation();
     const pathname = usePathname();
     const router = useRouter();
-    const [isOpen, setIsOpen] = useState(false);
     const [instituicaoId, setInstituicaoId] = useState<string | null>(null);
     const [estado, setEstado] = useState<string | null>(null);
     const [cidade, setCidade] = useState<string | null>(null);
@@ -89,7 +90,7 @@ export function GlobalLocationSelector() {
         setInstituicaoId(selectedUnit ? String(selectedUnit.instituicaoId) : selection?.tipo === 'instituicao' ? String(selection.id) : null);
         setEstado(selectedUnit?.estado ?? null);
         setCidade(selectedUnit?.cidade ?? null);
-        setIsOpen(true);
+        setSelectorOpen(true);
     }
 
     function commitSelection(nextSelection: GlobalLocationSelection) {
@@ -104,7 +105,7 @@ export function GlobalLocationSelector() {
             router.replace(query ? `${pathname}?${query}` : pathname);
         }
 
-        setIsOpen(false);
+        setSelectorOpen(false);
     }
 
     function clearSelection() {
@@ -116,17 +117,17 @@ export function GlobalLocationSelector() {
         if (query !== window.location.search.replace(/^\?/, '')) {
             router.replace(query ? `${pathname}?${query}` : pathname);
         }
-        setIsOpen(false);
+        setSelectorOpen(false);
     }
 
     useEffect(() => {
-        if (!isOpen) return;
+        if (!isSelectorOpen) return;
 
         const previousOverflow = document.documentElement.style.overflow;
         document.documentElement.style.overflow = 'hidden';
 
         function handleKeyDown(event: KeyboardEvent) {
-            if (event.key === 'Escape') setIsOpen(false);
+            if (event.key === 'Escape') setSelectorOpen(false);
         }
 
         window.addEventListener('keydown', handleKeyDown);
@@ -134,7 +135,7 @@ export function GlobalLocationSelector() {
             window.removeEventListener('keydown', handleKeyDown);
             document.documentElement.style.overflow = previousOverflow;
         };
-    }, [isOpen]);
+    }, [isSelectorOpen, setSelectorOpen]);
 
     return (
         <>
@@ -142,24 +143,24 @@ export function GlobalLocationSelector() {
                 <button
                     type="button"
                     aria-haspopup="dialog"
-                    aria-expanded={isOpen}
+                    aria-expanded={isSelectorOpen}
                     onClick={openSelector}
                     className="flex w-full items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-4 py-2 text-xs sm:text-sm text-slate-700 transition-colors hover:border-indigo-300 hover:bg-indigo-50 focus:outline-none focus:ring-2 focus:ring-indigo-500 dark:border-slate-700 dark:bg-neutral-950 dark:text-slate-200 dark:hover:border-indigo-800 dark:hover:bg-indigo-950/40"
                 >
                     <MapPin aria-hidden="true" className="h-4 w-4 shrink-0 text-indigo-600 dark:text-indigo-400" />
                     <span className="font-medium">
                         {selectionLabel || 'Selecione sua instituição ou unidade'}
-                        <span className="text-slate-500 dark:text-slate-400"> · <span className="underline">Alterar</span></span>
+                        {selectionLabel && (<span className="text-slate-500 dark:text-slate-400"> · <span className="underline">Alterar</span></span>)}
                     </span>
                 </button>
             </div>
 
-            {isOpen && (
+            {isSelectorOpen && (
                 <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
                     <button
                         type="button"
                         aria-label="Fechar seleção de instituição ou unidade"
-                        onClick={() => setIsOpen(false)}
+                        onClick={() => setSelectorOpen(false)}
                         className="absolute inset-0 cursor-default bg-slate-950/50"
                     />
                     <section
@@ -180,7 +181,7 @@ export function GlobalLocationSelector() {
                             <button
                                 type="button"
                                 aria-label="Fechar"
-                                onClick={() => setIsOpen(false)}
+                                onClick={() => setSelectorOpen(false)}
                                 className="rounded-full p-2 text-slate-500 hover:bg-slate-100 hover:text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500 dark:hover:bg-neutral-800 dark:hover:text-white"
                             >
                                 <X aria-hidden="true" className="h-5 w-5" />

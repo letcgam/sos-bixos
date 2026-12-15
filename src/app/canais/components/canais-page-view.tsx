@@ -4,22 +4,32 @@ import { useEffect } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { ArrowLeft } from 'lucide-react';
+import { MapPin } from 'lucide-react';
 import type { UnidadeSocialChannel } from '@/lib/unidade-social';
 import type { UnidadeDirectoryOption } from '@/lib/supabase-admin';
 import { useGlobalLocation } from '@/app/components/global-location-provider';
+import { Button } from '@/app/components/button';
 import { SocialChannelGrid } from './social-channel-grid';
 import { UnidadeSearch } from './unidade-search';
 
 type CanaisPageViewProps = {
     unidadeId: number | null;
     instituicaoId: number | null;
+    isAuthenticated: boolean;
     channels: UnidadeSocialChannel[];
     error: string | null;
     unidades: UnidadeDirectoryOption[];
 };
 
-export function CanaisPageView({ unidadeId, instituicaoId, channels, error, unidades }: CanaisPageViewProps) {
-    const { selection } = useGlobalLocation();
+export function CanaisPageView({
+    unidadeId,
+    instituicaoId,
+    isAuthenticated,
+    channels,
+    error,
+    unidades,
+}: CanaisPageViewProps) {
+    const { selection, isReady, setSelectorOpen } = useGlobalLocation();
     const router = useRouter();
 
     useEffect(() => {
@@ -35,6 +45,18 @@ export function CanaisPageView({ unidadeId, instituicaoId, channels, error, unid
         const query = params.toString();
         router.replace(query ? `/canais?${query}` : '/canais', { scroll: false });
     }, [selection, router]);
+
+    useEffect(() => {
+        if (
+            isReady
+            && !isAuthenticated
+            && !selection
+            && unidadeId === null
+            && instituicaoId === null
+        ) {
+            setSelectorOpen(true);
+        }
+    }, [isReady, isAuthenticated, selection, unidadeId, instituicaoId, setSelectorOpen]);
 
     return (
         <main className="flex flex-1 flex-col items-center px-5 py-8 text-foreground sm:px-6 sm:py-12">
@@ -74,7 +96,26 @@ export function CanaisPageView({ unidadeId, instituicaoId, channels, error, unid
                         {error}
                     </p>
                 ) : unidadeId === null && instituicaoId === null ? (
-                    <UnidadeSearch unidades={unidades} />
+                    isAuthenticated ? (
+                        <UnidadeSearch unidades={unidades} />
+                    ) : (
+                        <section className="mt-12 rounded-xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-neutral-900">
+                            <h2 className="text-lg font-semibold text-slate-900 dark:text-white">
+                                Selecione sua instituição ou unidade
+                            </h2>
+                            <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
+                                Use a seleção global no topo da página para encontrar os canais da sua instituição.
+                            </p>
+                            <Button
+                                type="button"
+                                className="mt-4"
+                                icon={MapPin}
+                                onClick={() => setSelectorOpen(true)}
+                            >
+                                Abrir seleção global
+                            </Button>
+                        </section>
+                    )
                 ) : channels.length === 0 ? (
                     <p className="mt-12 rounded-xl border border-slate-200 bg-white px-5 py-4 text-slate-600 dark:border-slate-800 dark:bg-neutral-900 dark:text-slate-300">
                         {instituicaoId

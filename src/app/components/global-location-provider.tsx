@@ -21,6 +21,9 @@ export type GlobalLocationSelection =
 type GlobalLocationContextValue = {
     selection: GlobalLocationSelection | null;
     authenticatedSelection: GlobalLocationSelection | null;
+    isReady: boolean;
+    isSelectorOpen: boolean;
+    setSelectorOpen: (isOpen: boolean) => void;
     setSelection: (selection: GlobalLocationSelection | null) => void;
     directory: GlobalLocationDirectory;
     directoryError: string | null;
@@ -86,6 +89,8 @@ export function GlobalLocationProvider({
 }>) {
     const [selection, setSelectionState] = useState<GlobalLocationSelection | null>(null);
     const [storageError, setStorageError] = useState<string | null>(null);
+    const [isReady, setIsReady] = useState(false);
+    const [isSelectorOpen, setSelectorOpen] = useState(false);
 
     const setSelection = useCallback((nextSelection: GlobalLocationSelection | null) => {
         if (nextSelection && !isValidSelection(nextSelection, directory)) {
@@ -111,6 +116,8 @@ export function GlobalLocationProvider({
     useEffect(() => {
         const frameId = window.requestAnimationFrame(() => {
             let savedValue: string | null = null;
+            let resolvedSelection: GlobalLocationSelection | null = null;
+            let shouldPersistUrlSelection = false;
             try {
                 savedValue = window.localStorage.getItem(STORAGE_KEY);
             } catch (error) {
@@ -122,32 +129,42 @@ export function GlobalLocationProvider({
                 try {
                     const savedSelection: unknown = JSON.parse(savedValue);
                     if (isValidSelection(savedSelection, directory)) {
-                        setSelectionState(savedSelection);
-                        return;
+                        resolvedSelection = savedSelection;
+                    } else {
+                        console.warn('Saved institution/unit selection is no longer valid.');
                     }
-                    console.warn('Saved institution/unit selection is no longer valid.');
                 } catch (error) {
                     console.error('Failed to parse saved global institution/unit selection:', error);
                 }
 
-                try {
-                    window.localStorage.removeItem(STORAGE_KEY);
-                } catch (error) {
-                    console.error('Failed to remove invalid global institution/unit selection:', error);
-                    setStorageError('Não foi possível atualizar a seleção salva neste navegador.');
+                if (!resolvedSelection) {
+                    try {
+                        window.localStorage.removeItem(STORAGE_KEY);
+                    } catch (error) {
+                        console.error('Failed to remove invalid global institution/unit selection:', error);
+                        setStorageError('Não foi possível atualizar a seleção salva neste navegador.');
+                    }
                 }
             }
 
-            const urlSelection = getSelectionFromUrl(directory);
-            if (urlSelection) {
-                setSelectionState(urlSelection);
-                try {
-                    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(urlSelection));
-                } catch (error) {
-                    console.error('Failed to save institution/unit selection from the entry URL:', error);
-                    setStorageError('A seleção do link não pôde ser salva neste navegador.');
+            if (!resolvedSelection) {
+                resolvedSelection = getSelectionFromUrl(directory);
+                shouldPersistUrlSelection = resolvedSelection !== null;
+            }
+
+            if (resolvedSelection) {
+                setSelectionState(resolvedSelection);
+                if (shouldPersistUrlSelection) {
+                    try {
+                        window.localStorage.setItem(STORAGE_KEY, JSON.stringify(resolvedSelection));
+                    } catch (error) {
+                        console.error('Failed to save institution/unit selection from the entry URL:', error);
+                        setStorageError('A seleção do link não pôde ser salva neste navegador.');
+                    }
                 }
             }
+
+            setIsReady(true);
         });
 
         return () => window.cancelAnimationFrame(frameId);
@@ -183,11 +200,14 @@ export function GlobalLocationProvider({
     const value = useMemo(() => ({
         selection,
         authenticatedSelection: verifiedAuthenticatedSelection,
+        isReady,
+        isSelectorOpen,
+        setSelectorOpen,
         setSelection,
         directory,
         directoryError,
         storageError,
-    }), [selection, verifiedAuthenticatedSelection, setSelection, directory, directoryError, storageError]);
+    }), [selection, verifiedAuthenticatedSelection, isReady, isSelectorOpen, setSelection, directory, directoryError, storageError]);
 
     return (
         <GlobalLocationContext.Provider value={value}>

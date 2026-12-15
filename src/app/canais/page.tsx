@@ -38,7 +38,7 @@ export default async function CanaisPage({ searchParams }: CanaisPageProps) {
     }
 
     let unidades: UnidadeDirectoryOption[] = [];
-    if (unidadeId === null && instituicaoId === null && !error) {
+    if (unidadeId === null && instituicaoId === null && !error && user) {
         const directory = await getUnidadeDirectory();
         unidades = directory.data ?? [];
         error = directory.error;
@@ -54,6 +54,7 @@ export default async function CanaisPage({ searchParams }: CanaisPageProps) {
         <CanaisPageView
             unidadeId={unidadeId}
             instituicaoId={instituicaoId}
+            isAuthenticated={Boolean(user)}
             channels={result?.data ?? []}
             error={error ?? (result && result.data === null ? result.error : null)}
             unidades={unidades}
