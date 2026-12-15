@@ -60,6 +60,11 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
     ? await getStaffProfileSummary(user.id)
     : null;
   const emptyDirectory: GlobalLocationDirectory = { instituicoes: [], unidades: [] };
+  const authenticatedSelection = profile?.unidade?.id
+    ? { tipo: 'unidade' as const, id: profile.unidade.id }
+    : profile?.instituicao?.id
+      ? { tipo: 'instituicao' as const, id: profile.instituicao.id }
+      : null;
   
   return (
     <html
@@ -72,6 +77,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
           <GlobalLocationProvider
             directory={locationDirectory.data ?? emptyDirectory}
             directoryError={locationDirectory.error}
+            authenticatedSelection={authenticatedSelection}
           >
             <Header
               isAuthenticated={Boolean(user)}

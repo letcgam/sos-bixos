@@ -20,6 +20,7 @@ export type GlobalLocationSelection =
 
 type GlobalLocationContextValue = {
     selection: GlobalLocationSelection | null;
+    authenticatedSelection: GlobalLocationSelection | null;
     setSelection: (selection: GlobalLocationSelection | null) => void;
     directory: GlobalLocationDirectory;
     directoryError: string | null;
@@ -76,10 +77,12 @@ export function GlobalLocationProvider({
     children,
     directory,
     directoryError,
+    authenticatedSelection,
 }: Readonly<{
     children: ReactNode;
     directory: GlobalLocationDirectory;
     directoryError: string | null;
+    authenticatedSelection: GlobalLocationSelection | null;
 }>) {
     const [selection, setSelectionState] = useState<GlobalLocationSelection | null>(null);
     const [storageError, setStorageError] = useState<string | null>(null);
@@ -172,13 +175,19 @@ export function GlobalLocationProvider({
         return () => window.removeEventListener('storage', handleStorage);
     }, [directory]);
 
+    const verifiedAuthenticatedSelection = authenticatedSelection
+        && isValidSelection(authenticatedSelection, directory)
+        ? authenticatedSelection
+        : null;
+
     const value = useMemo(() => ({
         selection,
+        authenticatedSelection: verifiedAuthenticatedSelection,
         setSelection,
         directory,
         directoryError,
         storageError,
-    }), [selection, setSelection, directory, directoryError, storageError]);
+    }), [selection, verifiedAuthenticatedSelection, setSelection, directory, directoryError, storageError]);
 
     return (
         <GlobalLocationContext.Provider value={value}>

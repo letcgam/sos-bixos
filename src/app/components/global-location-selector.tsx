@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
-import { Check, ChevronDown, MapPin, X } from 'lucide-react';
+import { Check, ChevronDown, Eraser, MapPin, X } from 'lucide-react';
 import { Button } from '@/app/components/button';
 import { Select, type SelectOption } from '@/app/components/select';
 import { useGlobalLocation, type GlobalLocationSelection } from './global-location-provider';
@@ -10,6 +10,7 @@ import { useGlobalLocation, type GlobalLocationSelection } from './global-locati
 export function GlobalLocationSelector() {
     const {
         selection,
+        authenticatedSelection,
         setSelection,
         directory,
         directoryError,
@@ -32,12 +33,17 @@ export function GlobalLocationSelector() {
         ? directory.instituicoes.find(({ id }) => id === instituicaoIdSelecionada)
         : null;
     const selectionLabel = unidade
-        ? `${unidade.nome} · ${unidade.cidade}, ${unidade.estado}`
+        ? [
+            instituicao?.nome,
+            unidade.nome,
+            [unidade.cidade, unidade.estado].filter(Boolean).join(', '),
+        ].filter(Boolean).join(' · ')
         : instituicao
             ? instituicao.sigla ? `${instituicao.nome} (${instituicao.sigla})` : instituicao.nome
             : null;
 
-    const unidadesNaCidade = directory.unidades.filter((unit) => (
+    const unidadesComLocalizacao = directory.unidades.filter((unit) => unit.estado && unit.cidade);
+    const unidadesNaCidade = unidadesComLocalizacao.filter((unit) => (
         unit.estado === estado && unit.cidade === cidade
     ));
     const instituicoesNaCidade = directory.instituicoes.filter((institution) => (
@@ -46,10 +52,10 @@ export function GlobalLocationSelector() {
     const unidadesDaInstituicao = unidadesNaCidade.filter((unit) => (
         String(unit.instituicaoId) === instituicaoId
     ));
-    const estados: SelectOption[] = [...new Set(directory.unidades.map(({ estado: unitState }) => unitState))]
+    const estados: SelectOption[] = [...new Set(unidadesComLocalizacao.map(({ estado: unitState }) => unitState))]
         .map((value) => ({ value, label: value }));
     const cidades: SelectOption[] = [...new Set(
-        directory.unidades
+        unidadesComLocalizacao
             .filter((unit) => unit.estado === estado)
             .map(({ cidade: unitCity }) => unitCity),
     )].map((value) => ({ value, label: value }));
@@ -57,6 +63,22 @@ export function GlobalLocationSelector() {
         value: String(id),
         label: sigla ? `${nome} (${sigla})` : nome,
     }));
+    const authenticatedUnit = authenticatedSelection?.tipo === 'unidade'
+        ? directory.unidades.find(({ id }) => id === authenticatedSelection.id)
+        : null;
+    const authenticatedInstitutionId = authenticatedSelection?.tipo === 'instituicao'
+        ? authenticatedSelection.id
+        : authenticatedUnit?.instituicaoId;
+    const authenticatedInstitution = authenticatedInstitutionId
+        ? directory.instituicoes.find(({ id }) => id === authenticatedInstitutionId)
+        : null;
+    const authenticatedLocationLabel = authenticatedUnit
+        ? [
+            authenticatedInstitution?.nome,
+            authenticatedUnit.nome,
+            [authenticatedUnit.cidade, authenticatedUnit.estado].filter(Boolean).join(', '),
+        ].filter(Boolean).join(' · ')
+        : authenticatedInstitution?.nome ?? null;
 
     function openSelector() {
         const selectedUnit = selection?.tipo === 'unidade'
@@ -171,13 +193,48 @@ export function GlobalLocationSelector() {
                             </p>
                         ))}
 
+                        {selection && (
+                            <div className="my-6 border-b border-slate-200 pb-4 dark:border-slate-700">
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    onClick={clearSelection}
+                                    size="sm"
+                                    icon={Eraser}
+                                >
+                                    Limpar seleção
+                                </Button>
+                            </div>
+                        )}
+
+                        {authenticatedSelection && authenticatedLocationLabel && (
+                            <section className="mt-5 rounded-xl border border-indigo-200 bg-indigo-50/70 p-4 dark:border-indigo-900 dark:bg-indigo-950/40">
+                                <h3 className="text-sm font-semibold text-slate-950 dark:text-white">
+                                    Localização do seu perfil
+                                </h3>
+                                <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
+                                    {authenticatedLocationLabel}
+                                </p>
+                                <Button
+                                    type="button"
+                                    size="sm"
+                                    variant="outline"
+                                    icon={Check}
+                                    className="mt-3"
+                                    onClick={() => commitSelection(authenticatedSelection)}
+                                >
+                                    Usar localização do meu perfil
+                                </Button>
+                            </section>
+                        )}
+
                         <div className="mt-6 space-y-6">
                             <section aria-labelledby="location-step-title">
                                 <h3 id="location-step-title" className="mb-3 text-sm font-semibold text-slate-900 dark:text-white">
                                     <span className="mr-2 text-indigo-600 dark:text-indigo-400">1.</span>
                                     Selecione estado e cidade
                                 </h3>
-                                {directory.unidades.length === 0 ? (
+                                {unidadesComLocalizacao.length === 0 ? (
                                     <p className="rounded-lg bg-slate-50 px-4 py-3 text-sm text-slate-600 dark:bg-neutral-950 dark:text-slate-300">
                                         Não há unidades com estado e cidade cadastrados.
                                     </p>
@@ -280,18 +337,6 @@ export function GlobalLocationSelector() {
                                 </section>
                             )}
                         </div>
-
-                        {selection && (
-                            <div className="mt-6 border-t border-slate-200 pt-4 dark:border-slate-700">
-                                <Button
-                                    type="button"
-                                    variant="ghost"
-                                    onClick={clearSelection}
-                                >
-                                    Limpar seleção
-                                </Button>
-                            </div>
-                        )}
                     </section>
                 </div>
             )}

@@ -24,18 +24,21 @@ export type StaffProfileSummary = {
     fotoPerfilUrl: string | null;
     funcao: ProfileFunction | null;
     unidade: {
+        id: number | null;
         nome: string | null;
         cidade: string | null;
         estado: string | null;
         endereco: string | null;
         logo_url: string | null;
         instituicao: {
+            id: number | null;
             nome: string | null;
             sigla: string | null;
             logo_url: string | null;
         } | null;
     } | null;
     instituicao: {
+        id: number | null;
         nome: string | null;
         sigla: string | null;
         logo_url: string | null;
@@ -312,12 +315,14 @@ export async function getStaffProfileSummary(
             funcao,
             foto_perfil_url,
             unidade:unidade!perfil_unidade_id_fkey (
+                id,
                 nome,
                 cidade,
                 estado,
                 endereco,
                 logo_url,
                 instituicao:instituicao!unidade_instituicao_id_fkey (
+                    id,
                     nome,
                     sigla,
                     logo_url
@@ -332,6 +337,7 @@ export async function getStaffProfileSummary(
     const rawunidade = Array.isArray(data.unidade) ? data.unidade[0] ?? null : data.unidade ?? null;
     const unidade = rawunidade
         ? {
+            id: typeof rawunidade.id === 'number' ? rawunidade.id : null,
             nome: typeof rawunidade.nome === 'string' ? rawunidade.nome : null,
             cidade: typeof rawunidade.cidade === 'string' ? rawunidade.cidade : null,
             estado: typeof rawunidade.estado === 'string' ? rawunidade.estado : null,
@@ -344,6 +350,7 @@ export async function getStaffProfileSummary(
 
                 return rawinstituicao
                     ? {
+                        id: typeof rawinstituicao.id === 'number' ? rawinstituicao.id : null,
                         nome: typeof rawinstituicao.nome === 'string' ? rawinstituicao.nome : null,
                         sigla: typeof rawinstituicao.sigla === 'string' ? rawinstituicao.sigla : null,
                         logo_url: typeof rawinstituicao.logo_url === 'string' ? rawinstituicao.logo_url : null,
@@ -1236,8 +1243,6 @@ export async function getGlobalLocationDirectory(): Promise<
                     || !Number.isSafeInteger(unit.instituicao_id)
                     || unit.instituicao_id <= 0
                     || !nome
-                    || !cidade
-                    || !estado
                 ) {
                     return [];
                 }
