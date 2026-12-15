@@ -1,5 +1,8 @@
+'use client';
+
 import { Logo } from '../logo';
 import { Button } from '../button';
+import { useGlobalLocation } from '@/app/components/global-location-provider';
 import {
     DiscordIcon,
     FacebookIcon,
@@ -29,6 +32,15 @@ const socialIconsRendered = socialIcons.map(({ name, Icon }) => (
                                     ))
 
 export function CentralComunicacao({ unidadeId }: Readonly<{ unidadeId: number | null }>) {
+    const { selection } = useGlobalLocation();
+    const channelsHref = selection?.tipo === 'unidade'
+        ? `/canais?unidade=${selection.id}`
+        : selection?.tipo === 'instituicao'
+            ? `/canais?instituicao=${selection.id}`
+            : unidadeId
+                ? `/canais?unidade=${unidadeId}`
+                : '/canais';
+
     return (
         <div className="w-full flex flex-col items-center bg-neutral-50 dark:bg-neutral-800 my-4 p-8 shadow-md">
             <Logo isSquare={true} turnOIntoIcon={true} />
@@ -37,7 +49,7 @@ export function CentralComunicacao({ unidadeId }: Readonly<{ unidadeId: number |
                 Fique por dentro de eventos, avisos acadêmicos, vagas de estágio e troque experiências com outros estudantes diretamente nos nossos canais e grupos oficiais.
             </p>
             <Button
-                href={`/canais` + (unidadeId ? `/?unidade=${unidadeId}` : '/')}
+                href={channelsHref}
                 variant="primary"
                 className="mt-5"
             >

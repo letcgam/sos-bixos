@@ -6,7 +6,12 @@ import Footer from "@/app/components/footer";
 import "./globals.css";
 import { cookies } from 'next/headers';
 import { createClient } from '@/utils/supabase/server';
-import { getStaffProfileSummary } from '@/lib/supabase-admin';
+import {
+  getGlobalLocationDirectory,
+  getStaffProfileSummary,
+  type GlobalLocationDirectory,
+} from '@/lib/supabase-admin';
+import { GlobalLocationProvider } from '@/app/components/global-location-provider';
 
 const googleSans = Google_Sans({
   variable: "--font-google-sans",
@@ -46,10 +51,20 @@ export const metadata: Metadata = {
 
 export default async function RootLayout({ children }: LayoutProps<"/">) {
   const supabase = createClient(await cookies());
-  const { data: { user } } = await supabase.auth.getUser();
+  const [userResult, locationDirectory] = await Promise.all([
+    supabase.auth.getUser(),
+    getGlobalLocationDirectory(),
+  ]);
+  const { data: { user } } = userResult;
   const profile = user
     ? await getStaffProfileSummary(user.id)
     : null;
+  const emptyDirectory: GlobalLocationDirectory = { instituicoes: [], unidades: [] };
+  const authenticatedSelection = profile?.unidade?.id
+    ? { tipo: 'unidade' as const, id: profile.unidade.id }
+    : profile?.instituicao?.id
+      ? { tipo: 'instituicao' as const, id: profile.instituicao.id }
+      : null;
   
   return (
     <html
@@ -59,13 +74,19 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
     >
       <body className="min-h-dvh flex flex-col justify-between" suppressHydrationWarning>
         <ThemeProvider>
-          <Header
-            isAuthenticated={Boolean(user)}
-            fotoPerfil={profile?.fotoPerfilUrl ?? ''}
-          />
-          {children}
+          <GlobalLocationProvider
+            directory={locationDirectory.data ?? emptyDirectory}
+            directoryError={locationDirectory.error}
+            authenticatedSelection={authenticatedSelection}
+          >
+            <Header
+              isAuthenticated={Boolean(user)}
+              fotoPerfil={profile?.fotoPerfilUrl ?? ''}
+            />
+            {children}
+            <Footer/>
+          </GlobalLocationProvider>
         </ThemeProvider>
-        <Footer/>
       </body>
     </html>
   );

@@ -5,6 +5,7 @@ import { motion } from 'motion/react';
 import { usePathname } from 'next/navigation';
 import { Button } from '@/app/components/button';
 import { Logo } from '@/app/components/logo';
+import { GlobalLocationSelector } from '@/app/components/global-location-selector';
 import Link from 'next/link';
 import { ArrowRight, Home, CircleUserRound } from 'lucide-react';
 import Image from 'next/image';
@@ -89,7 +90,7 @@ export default function Header({
     const headerBtn = getHeaderBtn(pathname, isAuthenticated, fotoPerfil);
 
     return (
-        <header className="relative z-10 border-b border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
+        <header className="relative z-20 border-b border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
             <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-5 py-4">
                 <div className="flex items-center gap-3">
                     <div>
@@ -100,6 +101,7 @@ export default function Header({
                 </div>
                 { headerBtn }
             </div>
+            <GlobalLocationSelector />
             {pendingPath !== null && pendingPath !== pathname && (
                 <div
                     role="status"

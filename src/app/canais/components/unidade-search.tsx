@@ -6,11 +6,13 @@ import Image from 'next/image';
 import { University } from 'lucide-react';
 import { Button } from '@/app/components/button';
 import { Select, type SelectOption } from '@/app/components/select';
+import { useGlobalLocation } from '@/app/components/global-location-provider';
 import type { UnidadeDirectoryOption } from '@/lib/supabase-admin';
 import { parseUnidadeId } from '@/lib/unidade-social';
 
 export function UnidadeSearch({ unidades }: { unidades: UnidadeDirectoryOption[] }) {
     const router = useRouter();
+    const { setSelection } = useGlobalLocation();
     const [estado, setEstado] = useState<string | null>(null);
     const [cidade, setCidade] = useState<string | null>(null);
     const estados: SelectOption[] = [...new Set(unidades.map((unidade) => unidade.estado))]
@@ -28,6 +30,7 @@ export function UnidadeSearch({ unidades }: { unidades: UnidadeDirectoryOption[]
     function handleUnidadeChange(value: string | null) {
         const unidadeId = parseUnidadeId(value);
         if (unidadeId !== null) {
+            setSelection({ tipo: 'unidade', id: unidadeId });
             router.push(`/canais?unidade=${unidadeId}`);
         }
     }

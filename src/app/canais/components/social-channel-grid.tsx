@@ -9,16 +9,32 @@ import {
     type UnidadeSocialChannel,
 } from '@/lib/unidade-social';
 import { SOCIAL_PLATFORM_METADATA } from './social-platforms';
+import { Select, type SelectOption } from '@/app/components/select';
 
 export function SocialChannelGrid({ channels }: { channels: UnidadeSocialChannel[] }) {
     const [selectedPlatforms, setSelectedPlatforms] = useState<SocialPlatform[]>([]);
+    const [selectedUnitId, setSelectedUnitId] = useState<string | null>(null);
     const selectedPlatformSet = new Set(selectedPlatforms);
+    const institutionChannels = channels.some((channel) => channel.unidade);
+    const units = [...new Map(
+        channels.flatMap((channel) => channel.unidade ? [[channel.unidade.id, channel.unidade] as const] : []),
+    ).values()].sort((first, second) => first.nome.localeCompare(second.nome, 'pt-BR'));
+    const unitOptions: SelectOption[] = units.map(({ id, nome }) => ({
+        value: String(id),
+        label: nome,
+    }));
+    const activeUnitId = units.some(({ id }) => String(id) === selectedUnitId)
+        ? selectedUnitId
+        : null;
+    const unitFilteredChannels = activeUnitId
+        ? channels.filter((channel) => channel.unidade?.id === Number(activeUnitId))
+        : channels;
     const availablePlatforms = SOCIAL_PLATFORMS.filter((platform) => (
-        channels.some((channel) => channel.platform === platform)
+        unitFilteredChannels.some((channel) => channel.platform === platform)
     ));
     const visibleChannels = selectedPlatformSet.size === 0
-        ? channels
-        : channels.filter((channel) => selectedPlatformSet.has(channel.platform));
+        ? unitFilteredChannels
+        : unitFilteredChannels.filter((channel) => selectedPlatformSet.has(channel.platform));
 
     function togglePlatform(platform: SocialPlatform) {
         setSelectedPlatforms((current) => (
@@ -31,8 +47,20 @@ export function SocialChannelGrid({ channels }: { channels: UnidadeSocialChannel
     return (
         <section className="mt-12" aria-labelledby="channels-heading">
             <h2 id="channels-heading" className="text-2xl font-bold text-slate-900 dark:text-white">
-                Canais da unidade
+                {institutionChannels ? 'Canais da instituição' : 'Canais da unidade'}
             </h2>
+            {institutionChannels && units.length > 1 && (
+                <div className="mt-5 max-w-md">
+                    <Select
+                        label="Filtrar por unidade"
+                        options={unitOptions}
+                        value={activeUnitId}
+                        onChange={setSelectedUnitId}
+                        placeholder="Todas as unidades"
+                        isClearable
+                    />
+                </div>
+            )}
             <nav aria-label="Filtrar canais por plataforma" className="my-6 flex flex-wrap gap-3">
                 <button
                     type="button"
