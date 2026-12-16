@@ -1,6 +1,6 @@
 'use client';
 
-import { useActionState, useState, type FormEvent } from 'react';
+import { useActionState, useEffect, useState, type FormEvent } from 'react';
 import {
     ArrowLeft,
     ArrowRight,
@@ -77,6 +77,7 @@ export function AdoptionRegistrationForm({
     );
     const [step, setStep] = useState(0);
     const [isEditing, setIsEditing] = useState(!registration?.ativo);
+    const [isCancelDialogOpen, setIsCancelDialogOpen] = useState(false);
     const isCancelledRegistration = registration !== null && !registration.ativo;
     const editableRegistration = registration?.ativo ? registration : null;
     const initialLocation = isCancelledRegistration
@@ -135,6 +136,25 @@ export function AdoptionRegistrationForm({
     const registeredCourse = editableRegistration
         ? options.cursos.find((item) => item.id === editableRegistration.cursoId)
         : undefined;
+
+    useEffect(() => {
+        if (!isCancelDialogOpen) return;
+
+        const previousOverflow = document.documentElement.style.overflow;
+        document.documentElement.style.overflow = 'hidden';
+
+        function handleKeyDown(event: KeyboardEvent) {
+            if (event.key === 'Escape' && !isPending) {
+                setIsCancelDialogOpen(false);
+            }
+        }
+
+        window.addEventListener('keydown', handleKeyDown);
+        return () => {
+            window.removeEventListener('keydown', handleKeyDown);
+            document.documentElement.style.overflow = previousOverflow;
+        };
+    }, [isCancelDialogOpen, isPending]);
 
     function advance() {
         if (step === 0 && !papel) {
@@ -263,26 +283,16 @@ export function AdoptionRegistrationForm({
                     )}
 
                     <div className="flex gap-2 mt-5 border-t border-slate-200 pt-5 dark:border-slate-800">
-                        <form
-                            action={formAction}
-                            onSubmit={(event) => {
-                                if (!window.confirm('Deseja realmente cancelar sua inscrição?')) {
-                                    event.preventDefault();
-                                }
-                            }}
+                        <Button
+                            type="button"
+                            variant="danger"
+                            size="sm"
+                            icon={UserRoundX}
+                            disabled={isPending}
+                            onClick={() => setIsCancelDialogOpen(true)}
                         >
-                            <Button
-                                type="submit"
-                                name="intent"
-                                value="cancel"
-                                variant="danger"
-                                size="sm"
-                                icon={UserRoundX}
-                                disabled={isPending}
-                            >
-                                Cancelar inscrição
-                            </Button>
-                        </form>
+                            Cancelar inscrição
+                        </Button>
                         <Button
                             type="button"
                             icon={Pencil}
@@ -687,29 +697,67 @@ export function AdoptionRegistrationForm({
                         {isActive ? 'Sua inscrição está ativa.' : 'Sua inscrição está cancelada.'}
                     </p>
                     {isActive && (
-                        <form
-                            action={formAction}
-                            onSubmit={(event) => {
-                                if (!window.confirm('Deseja realmente cancelar sua inscrição?')) {
-                                    event.preventDefault();
-                                }
-                            }}
+                        <Button
+                            type="button"
+                            variant="danger"
+                            size="sm"
+                            disabled={isPending}
+                            onClick={() => setIsCancelDialogOpen(true)}
                         >
-                            <Button
-                                type="submit"
-                                name="intent"
-                                value="cancel"
-                                variant="danger"
-                                size="sm"
-                                disabled={isPending}
-                            >
-                                Cancelar inscrição
-                            </Button>
-                        </form>
+                            Cancelar inscrição
+                        </Button>
                     )}
                 </div>
             )}
             </div>
+            {isCancelDialogOpen && (
+                <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+                    <button
+                        type="button"
+                        aria-label="Fechar confirmação de cancelamento"
+                        disabled={isPending}
+                        onClick={() => setIsCancelDialogOpen(false)}
+                        className="absolute inset-0 cursor-default bg-slate-950/50 backdrop-blur-xs"
+                    />
+                    <section
+                        role="dialog"
+                        aria-modal="true"
+                        aria-labelledby="cancel-adoption-title"
+                        aria-describedby="cancel-adoption-description"
+                        className="relative z-10 w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-xl dark:border-neutral-700 dark:bg-neutral-900"
+                    >
+                        <h2 id="cancel-adoption-title" className="text-xl font-semibold">
+                            Cancelar inscrição?
+                        </h2>
+                        <p id="cancel-adoption-description" className="mt-2 text-sm text-slate-600 dark:text-slate-300">
+                            Tem certeza de que deseja cancelar sua inscrição no programa? Você poderá se inscrever novamente depois.
+                        </p>
+                        {state?.intent === 'cancel' && state.error && (
+                            <p role="alert" className="mt-4 rounded-xl border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-800 dark:border-red-900 dark:bg-red-950/40 dark:text-red-200">
+                                {state.error}
+                            </p>
+                        )}
+                        <form action={formAction} className="mt-6 flex justify-end gap-3">
+                            <input type="hidden" name="intent" value="cancel" />
+                            <Button
+                                type="button"
+                                variant="outline"
+                                disabled={isPending}
+                                onClick={() => setIsCancelDialogOpen(false)}
+                            >
+                                Manter inscrição
+                            </Button>
+                            <Button
+                                type="submit"
+                                variant="danger"
+                                disabled={isPending}
+                            >
+                                {isPending ? 'Cancelando...' : 'Confirmar cancelamento'}
+                            </Button>
+                        </form>
+                    </section>
+                </div>
+            )}
         </div>
     );
 }
