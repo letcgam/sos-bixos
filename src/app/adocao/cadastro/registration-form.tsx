@@ -75,6 +75,7 @@ export function AdoptionRegistrationForm({
         manageAdoptionRegistrationAction,
         null,
     );
+    const [dismissedSuccessState, setDismissedSuccessState] = useState<typeof state>(null);
     const [step, setStep] = useState(0);
     const [isEditing, setIsEditing] = useState(!registration?.ativo);
     const [isCancelDialogOpen, setIsCancelDialogOpen] = useState(false);
@@ -183,7 +184,9 @@ export function AdoptionRegistrationForm({
         if (step < steps.length - 1) {
             event.preventDefault();
             advance();
+            return;
         }
+        if (state?.intent === 'saved') setDismissedSuccessState(state);
     }
 
     function toggleInterest(interest: string, checked: boolean) {
@@ -345,8 +348,9 @@ export function AdoptionRegistrationForm({
                 })}
             </ol>
 
-            <form action={formAction} onSubmit={handleSubmit} noValidate className="space-y-6">
+            <form onSubmit={handleSubmit} noValidate className="space-y-6">
                 <input type="hidden" name="papel" value={papel} />
+                <input type="hidden" name="intent" value="save" />
 
                 <section hidden={step !== 0} aria-labelledby="adocao-step-participation">
                     <h2 id="adocao-step-participation" className="text-xl font-semibold">
@@ -568,8 +572,9 @@ export function AdoptionRegistrationForm({
                         Revise sua inscrição
                     </h2>
                     <p className="mt-2 text-sm text-slate-600 dark:text-slate-400">
-                        Sua inscrição ficará ativa assim que você confirmar. Você poderá editar
-                        ou cancelar depois.
+                        {isActive
+                            ? 'Revise e confirme as alterações. Sua inscrição atual continua ativa até a confirmação.'
+                            : 'Sua inscrição ficará ativa assim que você confirmar. Você poderá editar ou cancelar depois.'}
                     </p>
 
                     <dl className="mt-5 space-y-4 rounded-2xl border border-slate-200 bg-white p-5 dark:border-neutral-700 dark:bg-neutral-900">
@@ -637,7 +642,7 @@ export function AdoptionRegistrationForm({
                         {state.error}
                     </p>
                 )}
-                {state?.success && (
+                {state?.success && state !== dismissedSuccessState && (
                     <p role="status" className="rounded-xl border border-emerald-300 bg-emerald-50 px-4 py-3 text-sm text-emerald-800 dark:border-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-200">
                         {state.success}
                     </p>
@@ -650,7 +655,10 @@ export function AdoptionRegistrationForm({
                             variant="ghost"
                             icon={ArrowLeft}
                             disabled={isPending}
-                            onClick={() => setStep((currentStep) => currentStep - 1)}
+                            onClick={() => {
+                                if (state?.intent === 'saved') setDismissedSuccessState(state);
+                                setStep((currentStep) => currentStep - 1);
+                            }}
                         >
                             Voltar
                         </Button>
@@ -662,15 +670,17 @@ export function AdoptionRegistrationForm({
                             icon={ArrowRight}
                             iconPosition="right"
                             disabled={isPending}
-                            onClick={advance}
+                            onClick={(event) => {
+                                event.preventDefault();
+                                advance();
+                            }}
                         >
                             Continuar
                         </Button>
                     ) : (
                         <Button
                             type="submit"
-                            name="intent"
-                            value="save"
+                            formAction={formAction}
                             icon={hasRegistration ? Save : UsersRound}
                             iconPosition="right"
                             disabled={isPending || !papel}
@@ -679,9 +689,7 @@ export function AdoptionRegistrationForm({
                                 ? 'Salvando...'
                                 : isActive
                                     ? 'Atualizar inscrição'
-                                    : hasRegistration
-                                        ? 'Reativar inscrição'
-                                        : 'Confirmar inscrição'}
+                                    : 'Confirmar inscrição'}
                         </Button>
                     )}
                 </div>
@@ -694,7 +702,11 @@ export function AdoptionRegistrationForm({
                             ? 'text-emerald-700 dark:text-emerald-300'
                             : 'text-slate-600 dark:text-slate-400'
                     }`}>
-                        {isActive ? 'Sua inscrição está ativa.' : 'Sua inscrição está cancelada.'}
+                        {state?.intent === 'saved'
+                            ? 'Sua inscrição está ativa e atualizada.'
+                            : isActive
+                                ? 'Sua inscrição atual está ativa. As alterações ainda não foram salvas.'
+                                : 'Sua inscrição está cancelada.'}
                     </p>
                     {isActive && (
                         <Button
@@ -724,9 +736,10 @@ export function AdoptionRegistrationForm({
                         aria-modal="true"
                         aria-labelledby="cancel-adoption-title"
                         aria-describedby="cancel-adoption-description"
-                        className="relative z-10 w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-xl dark:border-neutral-700 dark:bg-neutral-900"
+                        className="relative z-10 w-full max-w-lg rounded-2xl border border-slate-200 bg-white p-6 shadow-xl dark:border-neutral-700 dark:bg-neutral-900"
                     >
-                        <h2 id="cancel-adoption-title" className="text-xl font-semibold">
+                        <h2 id="cancel-adoption-title" className="text-xl font-semibold flex gap-3">
+                            <UserRoundX/>
                             Cancelar inscrição?
                         </h2>
                         <p id="cancel-adoption-description" className="mt-2 text-sm text-slate-600 dark:text-slate-300">
