@@ -1,6 +1,7 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
+import { redirect } from 'next/navigation';
 import {
     ADOPTION_INTERESTS,
     isAdoptionRole,
@@ -13,7 +14,7 @@ import {
 } from '@/lib/supabase-admin';
 
 export type AdoptionRegistrationActionState = {
-    intent: 'save' | 'cancel' | 'saved' | 'cancelled';
+    intent: 'save' | 'cancel' | 'saved';
     error?: string;
     success?: string;
 } | null;
@@ -42,10 +43,7 @@ export async function manageAdoptionRegistrationAction(
 
         revalidatePath('/adocao');
         revalidatePath('/adocao/cadastro');
-        return {
-            intent: 'cancelled',
-            success: 'Sua inscrição foi cancelada. Você pode reativá-la enviando o formulário novamente.',
-        };
+        redirect('/adocao/cadastro');
     }
 
     if (intent !== 'save') {

@@ -72,21 +72,25 @@ export function AdoptionRegistrationForm({
         null,
     );
     const [step, setStep] = useState(0);
-    const initialLocation = getInitialLocation(options, profileLocation, registration);
-    const [papel, setPapel] = useState<AdoptionRole | ''>(registration?.papel ?? '');
+    const isCancelledRegistration = registration !== null && !registration.ativo;
+    const editableRegistration = registration?.ativo ? registration : null;
+    const initialLocation = isCancelledRegistration
+        ? { instituicaoId: '', unidadeId: '', cursoId: '' }
+        : getInitialLocation(options, profileLocation, editableRegistration);
+    const [papel, setPapel] = useState<AdoptionRole | ''>(editableRegistration?.papel ?? '');
     const [instituicaoId, setInstituicaoId] = useState(
         String(initialLocation.instituicaoId || ''),
     );
     const [unidadeId, setUnidadeId] = useState(String(initialLocation.unidadeId || ''));
     const [cursoId, setCursoId] = useState(String(initialLocation.cursoId || ''));
-    const [turno, setTurno] = useState(registration?.turno ?? '');
-    const [interesses, setInteresses] = useState<string[]>(registration?.interesses ?? []);
+    const [turno, setTurno] = useState(editableRegistration?.turno ?? '');
+    const [interesses, setInteresses] = useState<string[]>(editableRegistration?.interesses ?? []);
     const [outrosInteresses, setOutrosInteresses] = useState(
-        registration?.outrosInteresses ?? '',
+        editableRegistration?.outrosInteresses ?? '',
     );
-    const [resumo, setResumo] = useState(registration?.resumo ?? '');
+    const [resumo, setResumo] = useState(editableRegistration?.resumo ?? '');
     const [capacidade, setCapacidade] = useState(
-        registration?.capacidadeCalouros?.toString() ?? '',
+        editableRegistration?.capacidadeCalouros?.toString() ?? '1',
     );
     const [stepError, setStepError] = useState<string | null>(null);
 
@@ -112,14 +116,11 @@ export function AdoptionRegistrationForm({
         value: shift.value,
         label: shift.label,
     }));
-    const isActive = state?.intent === 'cancelled'
-        ? false
-        : state?.intent === 'saved'
-            ? true
-            : registration?.ativo ?? false;
+    const isActive = state?.intent === 'saved'
+        ? true
+        : registration?.ativo ?? false;
     const hasRegistration = Boolean(registration)
-        || state?.intent === 'saved'
-        || state?.intent === 'cancelled';
+        || state?.intent === 'saved';
 
     function advance() {
         if (step === 0 && !papel) {
@@ -159,6 +160,12 @@ export function AdoptionRegistrationForm({
 
     return (
         <div className="mt-8">
+            {isCancelledRegistration && state?.intent !== 'saved' && (
+                <p role="status" className="mb-6 rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-700 dark:border-neutral-700 dark:bg-neutral-900 dark:text-slate-300">
+                    Sua inscrição anterior foi cancelada. Os dados anteriores não foram preenchidos.
+                </p>
+            )}
+
             <ol aria-label="Etapas da inscrição" className="mb-8 grid grid-cols-3">
                 {steps.map((label, index) => {
                     const complete = index < step;
@@ -203,7 +210,7 @@ export function AdoptionRegistrationForm({
                     <p className="mt-2 text-sm text-slate-600 dark:text-slate-400">
                         Você pode se inscrever em uma das modalidades do programa.
                     </p>
-                    <div className="mt-5 grid gap-4 sm:grid-cols-2">
+                    <div className="mt-5 grid gap-4 grid-cols-2">
                         <button
                             type="button"
                             aria-pressed={papel === 'calouro'}
@@ -212,7 +219,7 @@ export function AdoptionRegistrationForm({
                                 setPapel('calouro');
                                 setStepError(null);
                             }}
-                            className={`rounded-2xl border p-5 text-center transition focus:outline-none focus:ring-2 focus:ring-indigo-500 ${
+                            className={`rounded-2xl border p-2 py-4 sm:p-5 text-center transition focus:outline-none focus:ring-2 focus:ring-indigo-500 ${
                                 papel === 'calouro'
                                     ? 'border-indigo-500 bg-indigo-50 ring-1 ring-indigo-500 dark:bg-indigo-950/40'
                                     : 'border-slate-200 bg-white hover:border-indigo-300 dark:border-neutral-700 dark:bg-neutral-900'
@@ -232,7 +239,7 @@ export function AdoptionRegistrationForm({
                                 setPapel('veterano');
                                 setStepError(null);
                             }}
-                            className={`rounded-2xl border p-5 text-center transition focus:outline-none focus:ring-2 focus:ring-indigo-500 ${
+                            className={`rounded-2xl border p-2 py-4 sm:p-5 text-center transition focus:outline-none focus:ring-2 focus:ring-indigo-500 ${
                                 papel === 'veterano'
                                     ? 'border-indigo-500 bg-indigo-50 ring-1 ring-indigo-500 dark:bg-indigo-950/40'
                                     : 'border-slate-200 bg-white hover:border-indigo-300 dark:border-neutral-700 dark:bg-neutral-900'
