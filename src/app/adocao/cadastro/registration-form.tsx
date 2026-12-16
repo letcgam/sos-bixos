@@ -7,10 +7,12 @@ import {
     BabyIcon,
     Check,
     GraduationCap,
+    Pencil,
     Save,
     UsersRound,
     Minus,
-    Plus
+    Plus,
+    UserRoundX
 } from 'lucide-react';
 import { manageAdoptionRegistrationAction } from '@/app/actions/adocao';
 import { Button } from '@/app/components/button';
@@ -32,6 +34,7 @@ type Props = Readonly<{
     options: StudentSignupOptions;
     profileLocation: { unidadeId: number; cursoId: number };
     registration: AdoptionRegistration | null;
+    activeAdoptionsCount: number;
 }>;
 
 function getInitialLocation(
@@ -66,12 +69,14 @@ export function AdoptionRegistrationForm({
     options,
     profileLocation,
     registration,
+    activeAdoptionsCount,
 }: Props) {
     const [state, formAction, isPending] = useActionState(
         manageAdoptionRegistrationAction,
         null,
     );
     const [step, setStep] = useState(0);
+    const [isEditing, setIsEditing] = useState(!registration?.ativo);
     const isCancelledRegistration = registration !== null && !registration.ativo;
     const editableRegistration = registration?.ativo ? registration : null;
     const initialLocation = isCancelledRegistration
@@ -121,6 +126,15 @@ export function AdoptionRegistrationForm({
         : registration?.ativo ?? false;
     const hasRegistration = Boolean(registration)
         || state?.intent === 'saved';
+    const registeredUnit = editableRegistration
+        ? options.unidades.find((item) => item.id === editableRegistration.unidadeId)
+        : undefined;
+    const registeredInstitution = registeredUnit
+        ? options.instituicoes.find((item) => item.id === registeredUnit.instituicaoId)
+        : undefined;
+    const registeredCourse = editableRegistration
+        ? options.cursos.find((item) => item.id === editableRegistration.cursoId)
+        : undefined;
 
     function advance() {
         if (step === 0 && !papel) {
@@ -160,6 +174,127 @@ export function AdoptionRegistrationForm({
 
     return (
         <div className="mt-8">
+            {editableRegistration && !isEditing && (
+                <section aria-labelledby="adocao-registration-summary">
+                    <dl className="mt-5 space-y-4 rounded-2xl border-3 border-slate-200 bg-white p-5 dark:border-neutral-700 dark:bg-neutral-900">
+                        <div className="border-b-4 border-dotted border-slate-200 dark:border-neutral-600 pb-3">
+                            <h2 id="adocao-registration-summary" className="text-xl font-semibold">
+                                Seus dados cadastrados
+                            </h2>
+                            <p className="mt-1 text-sm text-emerald-700 dark:text-emerald-300">
+                                Sua inscrição está ativa.
+                            </p>
+                        </div>
+                        <div>
+                            <dt className="text-xs font-medium uppercase tracking-wide text-slate-500">Participação</dt>
+                            <dd className="mt-1 font-medium">
+                                {editableRegistration.papel === 'veterano' ? 'Veterano' : 'Calouro'}
+                            </dd>
+                        </div>
+                        <div className="grid gap-4 sm:grid-cols-2">
+                            <div>
+                                <dt className="text-xs font-medium uppercase tracking-wide text-slate-500">Instituição</dt>
+                                <dd className="mt-1 font-medium">{registeredInstitution?.nome ?? 'Não encontrada'}</dd>
+                            </div>
+                            <div>
+                                <dt className="text-xs font-medium uppercase tracking-wide text-slate-500">Unidade</dt>
+                                <dd className="mt-1 font-medium">{registeredUnit?.nome ?? 'Não encontrada'}</dd>
+                            </div>
+                            <div>
+                                <dt className="text-xs font-medium uppercase tracking-wide text-slate-500">Curso</dt>
+                                <dd className="mt-1 font-medium">{registeredCourse?.nome ?? 'Não encontrado'}</dd>
+                            </div>
+                            <div>
+                                <dt className="text-xs font-medium uppercase tracking-wide text-slate-500">Turno</dt>
+                                <dd className="mt-1 font-medium">
+                                    {ADOPTION_SHIFTS.find((shift) => shift.value === editableRegistration.turno)?.label
+                                        ?? 'Não informado'}
+                                </dd>
+                            </div>
+                        </div>
+                        {(editableRegistration.interesses.length > 0 || editableRegistration.outrosInteresses) && (
+                            <div>
+                                <dt className="text-xs font-medium uppercase tracking-wide text-slate-500">Interesses</dt>
+                                <dd className="mt-1 font-medium">
+                                    {[...editableRegistration.interesses, editableRegistration.outrosInteresses]
+                                        .filter(Boolean)
+                                        .join(', ')}
+                                </dd>
+                            </div>
+                        )}
+                        {editableRegistration.resumo && (
+                            <div>
+                                <dt className="text-xs font-medium uppercase tracking-wide text-slate-500">Apresentação</dt>
+                                <dd className="mt-1 whitespace-pre-wrap text-sm">{editableRegistration.resumo}</dd>
+                            </div>
+                        )}
+                        {editableRegistration.papel === 'veterano' && (
+                            <div className="border-t-4 border-dotted border-slate-200 dark:border-neutral-600 pt-5">
+                                <h2 id="adocao-registration-summary" className="text-xl font-semibold mb-4">
+                                    Meus acompanhamentos
+                                </h2>
+                                <div className="grid gap-4 sm:grid-cols-2">
+                                    <div>
+                                        <dt className="text-xs font-medium uppercase tracking-wide text-slate-500">Vagas de acompanhamento</dt>
+                                        <dd className="mt-1 font-medium">{editableRegistration.capacidadeCalouros}</dd>
+                                    </div>
+                                    <div>
+                                        <dt className="text-xs font-medium uppercase tracking-wide text-slate-500">Calouros adotados</dt>
+                                        <dd className="mt-1 font-medium">{activeAdoptionsCount}</dd>
+                                    </div>
+                                    <div>
+                                        <dt className="text-xs font-medium uppercase tracking-wide text-slate-500">Vagas disponíveis</dt>
+                                        <dd className="mt-1 font-medium">
+                                            {Math.max(
+                                                (editableRegistration.capacidadeCalouros ?? 0) - activeAdoptionsCount,
+                                                0,
+                                            )}
+                                        </dd>
+                                    </div>
+                                </div>
+                            </div>
+                        )}
+                    </dl>
+
+                    {state?.error && (
+                        <p role="alert" className="mt-4 rounded-xl border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-800 dark:border-red-900 dark:bg-red-950/40 dark:text-red-200">
+                            {state.error}
+                        </p>
+                    )}
+
+                    <div className="flex gap-2 mt-5 border-t border-slate-200 pt-5 dark:border-slate-800">
+                        <form
+                            action={formAction}
+                            onSubmit={(event) => {
+                                if (!window.confirm('Deseja realmente cancelar sua inscrição?')) {
+                                    event.preventDefault();
+                                }
+                            }}
+                        >
+                            <Button
+                                type="submit"
+                                name="intent"
+                                value="cancel"
+                                variant="danger"
+                                size="sm"
+                                icon={UserRoundX}
+                                disabled={isPending}
+                            >
+                                Cancelar inscrição
+                            </Button>
+                        </form>
+                        <Button
+                            type="button"
+                            icon={Pencil}
+                            size="sm"
+                            onClick={() => setIsEditing(true)}
+                        >
+                            Editar dados
+                        </Button>
+                    </div>
+                </section>
+            )}
+            <div hidden={Boolean(editableRegistration && !isEditing)}>
             {isCancelledRegistration && state?.intent !== 'saved' && (
                 <p role="status" className="mb-6 rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-700 dark:border-neutral-700 dark:bg-neutral-900 dark:text-slate-300">
                     Sua inscrição anterior foi cancelada. Os dados anteriores não foram preenchidos.
@@ -314,42 +449,43 @@ export function AdoptionRegistrationForm({
                             required
                         />
 
-                    {papel === 'veterano' && (
-                        <div className="max-w-sm">
-                            <label
-                                htmlFor="capacidadeCalouros"
-                                className="text-sm font-medium select-none"
-                            >
-                                Quantos calouros você pode acompanhar?
-                            </label>
-                            <div className="flex gap-2 py-2">
-                                <Button variant="outline" className="min-h-10 min-w-10 p-0" onClick={(e) => {
-                                    e.preventDefault()
-                                    setCapacidade(String(Math.max(1, (Number(capacidade) || 1) - 1)));
-                                }}>
-                                    <Minus/>
-                                </Button>
-                                <Input
-                                    id="capacidadeCalouros"
-                                    name="capacidadeCalouros"
-                                    type="number"
-                                    min={1}
-                                    max={2147483647}
-                                    step={1}
-                                    value={capacidade}
-                                    onChange={(event) => setCapacidade(event.target.value)}
-                                    required
-                                />
-                                <Button variant="outline" className="min-h-10 min-w-10 p-0" onClick={(e) => {
-                                    e.preventDefault()
-                                    setCapacidade(String((Number(capacidade) || 0) + 1))
-                                }}>
-                                    <Plus/>
-                                </Button>
+                        {papel === 'veterano' && (
+                            <div>
+                                <label
+                                    htmlFor="capacidadeCalouros"
+                                    className="text-sm font-medium select-none"
+                                >
+                                    Quantos calouros você pode acompanhar?
+                                </label>
+                                <div className="flex gap-2 py-2">
+                                    <Button variant="outline" className="min-h-10 min-w-10 p-0" onClick={(e) => {
+                                        e.preventDefault()
+                                        setCapacidade(String(Math.max(1, (Number(capacidade) || 1) - 1)));
+                                    }}>
+                                        <Minus/>
+                                    </Button>
+                                    <Input
+                                        id="capacidadeCalouros"
+                                        name="capacidadeCalouros"
+                                        className="text-center"
+                                        type="number"
+                                        min={1}
+                                        max={2147483647}
+                                        step={1}
+                                        value={capacidade}
+                                        onChange={(event) => setCapacidade(event.target.value)}
+                                        required
+                                    />
+                                    <Button variant="outline" className="min-h-10 min-w-10 p-0" onClick={(e) => {
+                                        e.preventDefault()
+                                        setCapacidade(String((Number(capacidade) || 0) + 1))
+                                    }}>
+                                        <Plus/>
+                                    </Button>
+                                </div>
+                                <p className="text-xs text-slate-500">Você poderá atualizar essa quantidade depois.</p>
                             </div>
-                            <p className="text-xs text-slate-500">Você poderá atualizar essa quantidade depois.</p>
-                        </div>
-                    )}
+                        )}
                     </div>
 
                     <fieldset className="mt-6">
@@ -573,6 +709,7 @@ export function AdoptionRegistrationForm({
                     )}
                 </div>
             )}
+            </div>
         </div>
     );
 }

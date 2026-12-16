@@ -4,6 +4,7 @@ import { HeartHandshake, Info } from 'lucide-react';
 import { Button } from '@/app/components/button';
 import { requireAuthenticatedUser } from '@/lib/auth';
 import {
+    getActiveAdoptionsCount,
     getAdoptionRegistration,
     getStaffProfileEditor,
     getStudentSignupOptions,
@@ -22,10 +23,15 @@ export default async function AdoptionRegistrationPage() {
         getStaffProfileEditor(user.id),
         getAdoptionRegistration(user.id),
     ]);
+    const activeAdoptionsResult = registrationResult.data?.ativo
+        && registrationResult.data.papel === 'veterano'
+        ? await getActiveAdoptionsCount(user.id)
+        : { data: 0, error: null };
 
     const loadError = optionsResult.error
         ?? profileResult.error
-        ?? registrationResult.error;
+        ?? registrationResult.error
+        ?? activeAdoptionsResult.error;
     const hasAcademicOptions = Boolean(
         optionsResult.data
         && optionsResult.data.unidades.length > 0
@@ -73,6 +79,7 @@ export default async function AdoptionRegistrationPage() {
                                 cursoId: profileResult.data.cursoId,
                             }}
                             registration={registrationResult.data}
+                            activeAdoptionsCount={activeAdoptionsResult.data ?? 0}
                         />
                     ) : null}
             </section>

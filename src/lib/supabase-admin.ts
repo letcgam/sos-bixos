@@ -309,6 +309,31 @@ export async function getAdoptionRegistration(
     };
 }
 
+export async function getActiveAdoptionsCount(
+    veteranId: string,
+): Promise<{ data: number | null; error: string | null }> {
+    const supabase = createAdminClient();
+    if (!supabase) {
+        return {
+            data: null,
+            error: 'As inscrições do programa não estão configuradas no servidor.',
+        };
+    }
+
+    const { count, error } = await supabase
+        .from('adocao')
+        .select('id', { count: 'exact', head: true })
+        .eq('veterano_id', veteranId)
+        .eq('status', 'aceito');
+
+    if (error || count === null) {
+        console.error('Failed to load active adoptions count:', error);
+        return { data: null, error: 'Não foi possível carregar o número de adoções ativas.' };
+    }
+
+    return { data: count, error: null };
+}
+
 export async function saveAdoptionRegistration(
     userId: string,
     registration: AdoptionRegistrationInput,
