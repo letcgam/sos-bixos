@@ -2,6 +2,13 @@ import 'server-only';
 import { createClient } from '@supabase/supabase-js';
 import { isStaffRole, type ProfileFunction, type StaffRole } from '@/lib/profile-role';
 import {
+    ADOPTION_INTERESTS,
+    isAdoptionRole,
+    isAdoptionShift,
+    type AdoptionRole,
+    type AdoptionShift,
+} from '@/lib/adocao';
+import {
     isHttpUrl,
     isSocialPlatform,
     type UnidadeSocialChannel,
@@ -75,6 +82,22 @@ export type StudentSignupOptions = {
     instituicoes: { id: number; nome: string }[];
     unidades: { id: number; instituicaoId: number; nome: string }[];
     cursos: { id: number; unidadeId: number; nome: string }[];
+};
+
+export type AdoptionRegistration = {
+    papel: AdoptionRole;
+    unidadeId: number;
+    cursoId: number;
+    turno: AdoptionShift;
+    interesses: string[];
+    outrosInteresses: string;
+    resumo: string;
+    capacidadeCalouros: number | null;
+    ativo: boolean;
+};
+
+export type AdoptionRegistrationInput = Omit<AdoptionRegistration, 'ativo'> & {
+    instituicaoId: number;
 };
 
 // 1. Array constante com todos os valores permitidos
@@ -217,6 +240,213 @@ export async function getStudentSignupOptions(): Promise<
         },
         error: null,
     };
+}
+
+export async function getAdoptionRegistration(
+    userId: string,
+): Promise<{ data: AdoptionRegistration | null; error: string | null }> {
+    const supabase = createAdminClient();
+    if (!supabase) {
+        return {
+            data: null,
+            error: 'As inscrições do programa não estão configuradas no servidor.',
+        };
+    }
+
+    const { data, error } = await supabase
+        .from('adocao_inscricao')
+        .select('papel, unidade_id, curso_id, turno, interesses, outros_interesses, resumo, capacidade_calouros, ativo')
+        .eq('perfil_id', userId)
+        .maybeSingle();
+
+    if (error) {
+        console.error('Failed to load adoption registration:', error);
+        return { data: null, error: 'Não foi possível carregar sua inscrição.' };
+    }
+
+    if (!data) return { data: null, error: null };
+
+    const interestsAreValid = Array.isArray(data.interesses)
+        && data.interesses.every((interest) => (
+            typeof interest === 'string'
+            && ADOPTION_INTERESTS.includes(interest as typeof ADOPTION_INTERESTS[number])
+        ));
+    const capacityIsValid = data.capacidade_calouros === null
+        || (typeof data.capacidade_calouros === 'number'
+            && Number.isSafeInteger(data.capacidade_calouros)
+            && data.capacidade_calouros > 0);
+
+    if (
+        !isAdoptionRole(data.papel)
+        || !isAdoptionShift(data.turno)
+        || !Number.isSafeInteger(data.unidade_id)
+        || !Number.isSafeInteger(data.curso_id)
+        || !interestsAreValid
+        || !capacityIsValid
+        || typeof data.resumo !== 'string'
+        || (data.outros_interesses !== null && typeof data.outros_interesses !== 'string')
+        || typeof data.ativo !== 'boolean'
+        || (data.papel === 'veterano' && !data.capacidade_calouros)
+        || (data.papel === 'calouro' && data.capacidade_calouros !== null)
+    ) {
+        console.error('Adoption registration contains unsupported data:', data);
+        return { data: null, error: 'Os dados da inscrição estão inválidos. Entre em contato com o suporte.' };
+    }
+
+    return {
+        data: {
+            papel: data.papel,
+            unidadeId: data.unidade_id,
+            cursoId: data.curso_id,
+            turno: data.turno,
+            interesses: data.interesses,
+            outrosInteresses: data.outros_interesses ?? '',
+            resumo: data.resumo,
+            capacidadeCalouros: data.capacidade_calouros,
+            ativo: data.ativo,
+        },
+        error: null,
+    };
+}
+
+export async function getActiveAdoptionsCount(
+    veteranId: string,
+): Promise<{ data: number | null; error: string | null }> {
+    const supabase = createAdminClient();
+    if (!supabase) {
+        return {
+            data: null,
+            error: 'As inscrições do programa não estão configuradas no servidor.',
+        };
+    }
+
+    const { count, error } = await supabase
+        .from('adocao')
+        .select('id', { count: 'exact', head: true })
+        .eq('veterano_id', veteranId)
+        .eq('status', 'aceito');
+
+    if (error || count === null) {
+        console.error('Failed to load active adoptions count:', error);
+        return { data: null, error: 'Não foi possível carregar o número de adoções ativas.' };
+    }
+
+    return { data: count, error: null };
+}
+
+export async function saveAdoptionRegistration(
+    userId: string,
+    registration: AdoptionRegistrationInput,
+): Promise<{ error: string | null }> {
+    const supabase = createAdminClient();
+    if (!supabase) {
+        return { error: 'As inscrições do programa não estão configuradas no servidor.' };
+    }
+
+    if (
+        !isAdoptionRole(registration.papel)
+        || !isAdoptionShift(registration.turno)
+        || registration.interesses.some((interest) => (
+            !ADOPTION_INTERESTS.includes(interest as typeof ADOPTION_INTERESTS[number])
+        ))
+        || !Number.isSafeInteger(registration.unidadeId)
+        || !Number.isSafeInteger(registration.cursoId)
+        || !Number.isSafeInteger(registration.instituicaoId)
+    ) {
+        return { error: 'Confira o papel e os dados acadêmicos selecionados.' };
+    }
+
+    if (
+        registration.resumo.length > 500
+        || registration.outrosInteresses.length > 300
+        || (registration.papel === 'veterano'
+            && (!registration.capacidadeCalouros
+                || !Number.isSafeInteger(registration.capacidadeCalouros)
+                || registration.capacidadeCalouros < 1
+                || registration.capacidadeCalouros > 2147483647))
+    ) {
+        return { error: 'Confira o resumo, interesses e capacidade informados.' };
+    }
+
+    const { data: unit, error: unitError } = await supabase
+        .from('unidade')
+        .select('instituicao_id')
+        .eq('id', registration.unidadeId)
+        .maybeSingle();
+
+    if (unitError) {
+        console.error('Failed to validate adoption registration unit:', unitError);
+        return { error: 'Não foi possível validar a unidade selecionada.' };
+    }
+    if (!unit || unit.instituicao_id !== registration.instituicaoId) {
+        return { error: 'A unidade não pertence à instituição selecionada.' };
+    }
+
+    const { data: course, error: courseError } = await supabase
+        .from('curso')
+        .select('id')
+        .eq('id', registration.cursoId)
+        .eq('unidade_id', registration.unidadeId)
+        .maybeSingle();
+
+    if (courseError) {
+        console.error('Failed to validate adoption registration course:', courseError);
+        return { error: 'Não foi possível validar o curso selecionado.' };
+    }
+    if (!course) {
+        return { error: 'O curso selecionado não pertence à unidade informada.' };
+    }
+
+    const { error } = await supabase
+        .from('adocao_inscricao')
+        .upsert({
+            perfil_id: userId,
+            papel: registration.papel,
+            unidade_id: registration.unidadeId,
+            curso_id: registration.cursoId,
+            turno: registration.turno,
+            interesses: registration.interesses,
+            outros_interesses: registration.outrosInteresses || null,
+            resumo: registration.resumo,
+            capacidade_calouros: registration.papel === 'veterano'
+                ? registration.capacidadeCalouros
+                : null,
+            ativo: true,
+            atualizado_em: new Date().toISOString(),
+        }, { onConflict: 'perfil_id' });
+
+    if (error) {
+        console.error('Failed to save adoption registration:', error);
+        return { error: 'Não foi possível salvar sua inscrição. Tente novamente.' };
+    }
+
+    return { error: null };
+}
+
+export async function cancelAdoptionRegistration(
+    userId: string,
+): Promise<{ error: string | null }> {
+    const supabase = createAdminClient();
+    if (!supabase) {
+        return { error: 'As inscrições do programa não estão configuradas no servidor.' };
+    }
+
+    const { data, error } = await supabase
+        .from('adocao_inscricao')
+        .update({ ativo: false, atualizado_em: new Date().toISOString() })
+        .eq('perfil_id', userId)
+        .select('perfil_id')
+        .maybeSingle();
+
+    if (error) {
+        console.error('Failed to cancel adoption registration:', error);
+        return { error: 'Não foi possível cancelar sua inscrição.' };
+    }
+    if (!data) {
+        return { error: 'Não encontramos uma inscrição para cancelar.' };
+    }
+
+    return { error: null };
 }
 
 export async function createProfile(
