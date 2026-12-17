@@ -39,15 +39,20 @@ export function BannerAdocao({ isAuthenticated, adoptionRegistrationStatus }: Pr
     return (
         <section
             aria-labelledby="banner-adocao-title"
-            className="relative isolate m-4 max-w-6xl overflow-hidden rounded-3xl border border-indigo-100 bg-gradient-to-br from-indigo-50 via-white to-violet-100 dark:border-indigo-900/70 dark:from-indigo-950 dark:via-neutral-900 dark:to-violet-950"
+            className="relative isolate my-4 w-full flex justify-center overflow-hidden px-3 sm:px-10 bg-gradient-to-br from-indigo-100 via-white to-violet-100 dark:from-indigo-950 dark:via-neutral-900 dark:to-violet-950"
+
         >
             <div
                 aria-hidden="true"
                 className="pointer-events-none absolute -right-12 -top-16 h-56 w-56 rounded-full bg-indigo-200/40 blur-3xl dark:bg-indigo-500/10"
             />
+            <div
+                aria-hidden="true"
+                className="pointer-events-none absolute -bottom-24 -left-12 h-48 w-48 rounded-full bg-violet-200/40 blur-3xl dark:bg-violet-500/10"
+            />
 
-            <div className="relative flex flex-col items-start sm:flex-row sm:items-end sm:justify-between">
-                <div className="max-w-2xl py-6 px-9">
+            <div className="max-w-3xl relative flex flex-col items-start sm:flex-row sm:items-end sm:justify-between">
+                <div className="max-w-2xl py-9 px-4 sm:p-9">
                     <div className="border-2 w-min mb-2 aspect-square p-1 rounded-full text-indigo-700 dark:text-indigo-400">
                         <HeartHandshake strokeWidth={1.2} size={36}/>
                     </div>
