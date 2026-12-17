@@ -1,5 +1,6 @@
 'use server';
 
+import { randomUUID } from 'node:crypto';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import {
@@ -14,9 +15,8 @@ import {
 } from '@/lib/supabase-admin';
 
 export type AdoptionRegistrationActionState = {
-    intent: 'save' | 'cancel' | 'saved';
+    intent: 'save' | 'cancel';
     error?: string;
-    success?: string;
 } | null;
 
 function getTextField(formData: FormData, name: string): string | null {
@@ -128,8 +128,5 @@ export async function manageAdoptionRegistrationAction(
 
     revalidatePath('/adocao');
     revalidatePath('/adocao/cadastro');
-    return {
-        intent: 'saved',
-        success: 'Sua inscrição está ativa. Você pode atualizar os dados quando quiser.',
-    };
+    redirect(`/adocao/cadastro?salvo=${randomUUID()}`);
 }

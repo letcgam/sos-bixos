@@ -16,7 +16,15 @@ export const metadata: Metadata = {
     description: 'Inscreva-se como calouro ou veterano no Programa Adote um Bixo.',
 };
 
-export default async function AdoptionRegistrationPage() {
+type AdoptionRegistrationPageProps = Readonly<{
+    searchParams: Promise<{ salvo?: string | string[] }>;
+}>;
+
+export default async function AdoptionRegistrationPage({
+    searchParams,
+}: AdoptionRegistrationPageProps) {
+    const { salvo } = await searchParams;
+    const saveSuccessToken = typeof salvo === 'string' ? salvo : null;
     const user = await requireAuthenticatedUser();
     const [optionsResult, profileResult, registrationResult] = await Promise.all([
         getStudentSignupOptions(),
@@ -73,6 +81,7 @@ export default async function AdoptionRegistrationPage() {
                     && profileResult.data
                     && registrationResult.data !== undefined ? (
                         <AdoptionRegistrationForm
+                            key={saveSuccessToken ?? 'registration'}
                             options={optionsResult.data}
                             profileLocation={{
                                 unidadeId: profileResult.data.unidadeId,
@@ -80,6 +89,7 @@ export default async function AdoptionRegistrationPage() {
                             }}
                             registration={registrationResult.data}
                             activeAdoptionsCount={activeAdoptionsResult.data ?? 0}
+                            showSaveSuccess={saveSuccessToken !== null}
                         />
                     ) : null}
             </section>

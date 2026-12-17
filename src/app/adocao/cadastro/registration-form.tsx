@@ -27,6 +27,7 @@ import type {
     AdoptionRegistration,
     StudentSignupOptions,
 } from '@/lib/supabase-admin';
+import DismissibleMessage from '@/app/components/dismissable-message';
 
 const steps = ['Participação', 'Preferências', 'Revisão'];
 
@@ -35,6 +36,7 @@ type Props = Readonly<{
     profileLocation: { unidadeId: number; cursoId: number };
     registration: AdoptionRegistration | null;
     activeAdoptionsCount: number;
+    showSaveSuccess: boolean;
 }>;
 
 function getInitialLocation(
@@ -70,12 +72,12 @@ export function AdoptionRegistrationForm({
     profileLocation,
     registration,
     activeAdoptionsCount,
+    showSaveSuccess,
 }: Props) {
     const [state, formAction, isPending] = useActionState(
         manageAdoptionRegistrationAction,
         null,
     );
-    const [dismissedSuccessState, setDismissedSuccessState] = useState<typeof state>(null);
     const [step, setStep] = useState(0);
     const [isEditing, setIsEditing] = useState(!registration?.ativo);
     const [isCancelDialogOpen, setIsCancelDialogOpen] = useState(false);
@@ -123,11 +125,8 @@ export function AdoptionRegistrationForm({
         value: shift.value,
         label: shift.label,
     }));
-    const isActive = state?.intent === 'saved'
-        ? true
-        : registration?.ativo ?? false;
-    const hasRegistration = Boolean(registration)
-        || state?.intent === 'saved';
+    const isActive = registration?.ativo ?? false;
+    const hasRegistration = Boolean(registration);
     const registeredUnit = editableRegistration
         ? options.unidades.find((item) => item.id === editableRegistration.unidadeId)
         : undefined;
@@ -184,9 +183,7 @@ export function AdoptionRegistrationForm({
         if (step < steps.length - 1) {
             event.preventDefault();
             advance();
-            return;
         }
-        if (state?.intent === 'saved') setDismissedSuccessState(state);
     }
 
     function toggleInterest(interest: string, checked: boolean) {
@@ -199,6 +196,13 @@ export function AdoptionRegistrationForm({
         <div className="mt-8">
             {editableRegistration && !isEditing && (
                 <section aria-labelledby="adocao-registration-summary">
+                    {showSaveSuccess && (
+                        <DismissibleMessage
+                            role="status"
+                            message="Inscrição realizada! Você pode atualizar os dados quando quiser."
+                            className="mt-4 rounded-xl border border-emerald-300 bg-emerald-50 px-4 py-3 text-sm text-emerald-800 dark:border-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-200"
+                        />
+                    )}
                     <dl className="mt-5 space-y-4 rounded-2xl border-3 border-slate-200 bg-white p-5 dark:border-neutral-700 dark:bg-neutral-900">
                         <div className="border-b-4 border-dotted border-slate-200 dark:border-neutral-600 pb-3">
                             <h2 id="adocao-registration-summary" className="text-xl font-semibold">
@@ -280,9 +284,11 @@ export function AdoptionRegistrationForm({
                     </dl>
 
                     {state?.error && (
-                        <p role="alert" className="mt-4 rounded-xl border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-800 dark:border-red-900 dark:bg-red-950/40 dark:text-red-200">
-                            {state.error}
-                        </p>
+                        <DismissibleMessage
+                            role="alert"
+                            message={state.error}
+                            className="mt-4 rounded-xl border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-800 dark:border-red-900 dark:bg-red-950/40 dark:text-red-200"
+                        />
                     )}
 
                     <div className="flex gap-2 mt-5 border-t border-slate-200 pt-5 dark:border-slate-800">
@@ -308,10 +314,12 @@ export function AdoptionRegistrationForm({
                 </section>
             )}
             <div hidden={Boolean(editableRegistration && !isEditing)}>
-            {isCancelledRegistration && state?.intent !== 'saved' && (
-                <p role="status" className="mb-6 rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-700 dark:border-neutral-700 dark:bg-neutral-900 dark:text-slate-300">
-                    Sua inscrição anterior foi cancelada. Os dados anteriores não foram preenchidos.
-                </p>
+            {isCancelledRegistration && (
+                <DismissibleMessage
+                    role="status"
+                    message="Sua inscrição anterior foi cancelada. Os dados anteriores não foram preenchidos."
+                    className="mb-6 rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-700 dark:border-neutral-700 dark:bg-neutral-900 dark:text-slate-300"
+                />
             )}
 
             <ol aria-label="Etapas da inscrição" className="mb-8 grid grid-cols-3">
@@ -633,21 +641,19 @@ export function AdoptionRegistrationForm({
                 </section>
 
                 {stepError && step < steps.length - 1 && (
-                    <p role="alert" className="rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-200">
-                        {stepError}
-                    </p>
+                    <DismissibleMessage
+                        role="alert"
+                        message={stepError}
+                        className="rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-200"
+                    />
                 )}
                 {state?.error && (
-                    <p role="alert" className="rounded-xl border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-800 dark:border-red-900 dark:bg-red-950/40 dark:text-red-200">
-                        {state.error}
-                    </p>
+                    <DismissibleMessage
+                        role="alert"
+                        message={state.error}
+                        className="rounded-xl border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-800 dark:border-red-900 dark:bg-red-950/40 dark:text-red-200"
+                    />
                 )}
-                {state?.success && state !== dismissedSuccessState && (
-                    <p role="status" className="rounded-xl border border-emerald-300 bg-emerald-50 px-4 py-3 text-sm text-emerald-800 dark:border-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-200">
-                        {state.success}
-                    </p>
-                )}
-
                 <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 pt-5 dark:border-slate-800">
                     {step > 0 ? (
                         <Button
@@ -655,10 +661,7 @@ export function AdoptionRegistrationForm({
                             variant="ghost"
                             icon={ArrowLeft}
                             disabled={isPending}
-                            onClick={() => {
-                                if (state?.intent === 'saved') setDismissedSuccessState(state);
-                                setStep((currentStep) => currentStep - 1);
-                            }}
+                            onClick={() => setStep((currentStep) => currentStep - 1)}
                         >
                             Voltar
                         </Button>
@@ -702,11 +705,9 @@ export function AdoptionRegistrationForm({
                             ? 'text-emerald-700 dark:text-emerald-300'
                             : 'text-slate-600 dark:text-slate-400'
                     }`}>
-                        {state?.intent === 'saved'
-                            ? 'Sua inscrição está ativa e atualizada.'
-                            : isActive
-                                ? 'Sua inscrição atual está ativa. As alterações ainda não foram salvas.'
-                                : 'Sua inscrição está cancelada.'}
+                        {isActive
+                            ? 'Sua inscrição atual está ativa. As alterações ainda não foram salvas.'
+                            : 'Sua inscrição está cancelada.'}
                     </p>
                     {isActive && (
                         <Button
@@ -746,9 +747,11 @@ export function AdoptionRegistrationForm({
                             Tem certeza de que deseja cancelar sua inscrição no programa? Você poderá se inscrever novamente depois.
                         </p>
                         {state?.intent === 'cancel' && state.error && (
-                            <p role="alert" className="mt-4 rounded-xl border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-800 dark:border-red-900 dark:bg-red-950/40 dark:text-red-200">
-                                {state.error}
-                            </p>
+                            <DismissibleMessage
+                                role="alert"
+                                message={state.error}
+                                className="mt-4 rounded-xl border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-800 dark:border-red-900 dark:bg-red-950/40 dark:text-red-200"
+                            />
                         )}
                         <form action={formAction} className="mt-6 flex justify-end gap-3">
                             <input type="hidden" name="intent" value="cancel" />
