@@ -49,7 +49,7 @@ export default async function AdoptionRegistrationPage() {
                         Programa Adote um Bixo
                     </p>
                     <h1 className="mt-2 text-3xl font-bold tracking-tight sm:text-4xl">
-                        Minha inscrição
+                        {registrationResult.data?.ativo ? 'Minha inscrição' : 'Faça a sua inscrição'}
                     </h1>
                     <p className="my-3 max-w-2xl text-sm leading-6 text-slate-700 dark:text-slate-300 sm:text-base">
                         A participação é voluntária. Escolha como deseja participar e informe 

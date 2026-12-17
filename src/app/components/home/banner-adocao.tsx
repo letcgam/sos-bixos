@@ -3,17 +3,38 @@ import { ArrowRight, HeartHandshake, Info } from 'lucide-react';
 import studentsImage from '@/assets/images/students-looking-at-smatphone.webp';
 import { Button } from '../button';
 
-export function BannerAdocao({ isAuthenticated }: Readonly<{ isAuthenticated: boolean }>) {
-    const CTA = 
-        isAuthenticated ? {
-            btn: "Inscrição",
-            href: "/adocao/cadastro",
-            description: "Complete sua inscrição como calouro ou veterano."
-        } : {
+type AdoptionRegistrationStatus = 'registered' | 'not-registered' | 'unavailable';
+
+type Props = Readonly<{
+    isAuthenticated: boolean;
+    adoptionRegistrationStatus: AdoptionRegistrationStatus;
+}>;
+
+export function BannerAdocao({ isAuthenticated, adoptionRegistrationStatus }: Props) {
+    const CTA = !isAuthenticated ?
+        {
             btn: "Criar meu cadastro",
             href: "/cadastro",
             description: "Crie sua conta de estudante para dar o primeiro passo."
-        }
+        } :
+        adoptionRegistrationStatus === 'unavailable' ?
+            {
+                btn: "Consultar inscrição",
+                href: "/adocao/cadastro",
+                description: "Não foi possível verificar sua inscrição. Acesse para consultar seus dados.",
+                isError: true,
+            } :
+            adoptionRegistrationStatus === 'registered' ?
+                {
+                    btn: "Ver minha inscrição",
+                    href: "/adocao/cadastro",
+                    description: "Veja os seus dados e o progresso da sua participação no programa."
+                } :
+                {
+                    btn: "Inscrição",
+                    href: "/adocao/cadastro",
+                    description: "Complete sua inscrição como calouro ou veterano."
+                }
 
     return (
         <section
@@ -49,7 +70,10 @@ export function BannerAdocao({ isAuthenticated }: Readonly<{ isAuthenticated: bo
                         <Button href={ CTA.href } size="md" icon={ArrowRight} iconPosition="right">
                             { CTA.btn }
                         </Button>
-                        <span className="text-xs text-slate-600 dark:text-slate-400">
+                        <span
+                            role={'isError' in CTA && CTA.isError ? 'alert' : undefined}
+                            className="text-xs text-slate-600 dark:text-slate-400"
+                        >
                             { CTA.description }
                         </span>
                     </div>
