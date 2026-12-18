@@ -29,7 +29,7 @@ export default async function PanelPage() {
     const logoInstituicao = unidade?.logo_url || instituicao?.logo_url || "";
     const nomeUnidadeInstituicao = unidade?.nome || instituicao?.nome;
 
-    const configGridItemStyle = "col-span-1 flex items-start justify-between gap-6 bg-slate-200 dark:bg-neutral-800 p-4 rounded-lg";
+    const configGridItemStyle = "col-span-1 flex items-start justify-between gap-6 bg-slate-200 dark:bg-slate-800 p-4 rounded-lg";
 
     return (
         <main className="bg-slate-50 text-slate-900 dark:bg-neutral-950 dark:text-slate-100">

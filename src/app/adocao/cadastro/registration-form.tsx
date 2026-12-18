@@ -12,7 +12,8 @@ import {
     UsersRound,
     Minus,
     Plus,
-    UserRoundX
+    UserRoundX,
+    X,
 } from 'lucide-react';
 import { manageAdoptionRegistrationAction } from '@/app/actions/adocao';
 import { Button } from '@/app/components/button';
@@ -69,6 +70,10 @@ function displayLabel(
     return options.find((option) => option.value === value)?.label ?? fallback;
 }
 
+function parseOtherInterests(value: string) {
+    return value.split(',').map((interest) => interest.trim()).filter(Boolean);
+}
+
 export function AdoptionRegistrationForm({
     options,
     profileLocation,
@@ -99,6 +104,8 @@ export function AdoptionRegistrationForm({
     const [outrosInteresses, setOutrosInteresses] = useState(
         editableRegistration?.outrosInteresses ?? '',
     );
+    const [newOtherInterest, setNewOtherInterest] = useState('');
+    const [otherInterestError, setOtherInterestError] = useState<string | null>(null);
     const [resumo, setResumo] = useState(editableRegistration?.resumo ?? '');
     const [capacidade, setCapacidade] = useState(() => {
         const savedCapacity = editableRegistration?.capacidadeCalouros;
@@ -107,6 +114,37 @@ export function AdoptionRegistrationForm({
             ? ADOPTION_UNLIMITED_CAPACITY_LABEL
             : String(savedCapacity ?? 1);
     });
+    const otherInterestTags = parseOtherInterests(outrosInteresses);
+
+    function addOtherInterests() {
+        const newTags = parseOtherInterests(newOtherInterest);
+        if (newTags.length === 0) return;
+
+        const nextTags = [...otherInterestTags];
+        for (const tag of newTags) {
+            if (nextTags.some((existingTag) => existingTag.toLocaleLowerCase() === tag.toLocaleLowerCase())) {
+                continue;
+            }
+
+            const candidateTags = [...nextTags, tag];
+            if (candidateTags.join(', ').length > 300) {
+                setOtherInterestError('Os outros interesses podem ter até 300 caracteres no total.');
+                return;
+            }
+            nextTags.push(tag);
+        }
+
+        setOutrosInteresses(nextTags.join(', '));
+        setNewOtherInterest('');
+        setOtherInterestError(null);
+    }
+
+    function removeOtherInterest(tagToRemove: string) {
+        setOutrosInteresses(otherInterestTags
+            .filter((tag) => tag !== tagToRemove)
+            .join(', '));
+        setOtherInterestError(null);
+    }
 
     function atualizarCapacidade(
         value: string,
@@ -276,12 +314,15 @@ export function AdoptionRegistrationForm({
                                 </dd>
                             </div>
                         </div>
-                        {(editableRegistration.interesses.length > 0 || editableRegistration.outrosInteresses) && (
+                        {(editableRegistration.interesses.length > 0
+                            || parseOtherInterests(editableRegistration.outrosInteresses).length > 0) && (
                             <div>
                                 <dt className="text-xs font-medium uppercase tracking-wide text-slate-500">Interesses</dt>
                                 <dd className="mt-1 font-medium">
-                                    {[...editableRegistration.interesses, editableRegistration.outrosInteresses]
-                                        .filter(Boolean)
+                                    {[
+                                        ...editableRegistration.interesses,
+                                        ...parseOtherInterests(editableRegistration.outrosInteresses),
+                                    ]
                                         .join(', ')}
                                 </dd>
                             </div>
@@ -588,14 +629,84 @@ export function AdoptionRegistrationForm({
                     </fieldset>
 
                     <div className="mt-5 grid gap-5">
-                        <Input
-                            label="Outros interesses"
-                            name="outrosInteresses"
-                            value={outrosInteresses}
-                            onChange={(event) => setOutrosInteresses(event.target.value)}
-                            maxLength={300}
-                            helperText="Você também pode escrever outros interesses."
-                        />
+                        <div className="space-y-3">
+                            <input
+                                type="hidden"
+                                name="outrosInteresses"
+                                value={otherInterestTags.join(', ')}
+                            />
+                            {otherInterestTags.length > 0 && (
+                                <div
+                                    role="list"
+                                    aria-label="Outros interesses adicionados"
+                                    className="flex flex-wrap gap-2"
+                                >
+                                    {otherInterestTags.map((tag) => (
+                                        <span
+                                            key={tag}
+                                            role="listitem"
+                                            className="inline-flex items-center gap-1 rounded-full border border-indigo-500 bg-indigo-50 px-3 py-1.5 text-sm text-indigo-800 dark:bg-indigo-950/50 dark:text-indigo-200"
+                                        >
+                                            {tag}
+                                            <button
+                                                type="button"
+                                                aria-label={`Remover interesse ${tag}`}
+                                                disabled={isPending}
+                                                onClick={() => removeOtherInterest(tag)}
+                                                className="rounded-full p-0.5 hover:bg-indigo-100 focus:outline-none focus:ring-2 focus:ring-indigo-500 dark:hover:bg-indigo-900"
+                                            >
+                                                <X aria-hidden="true" className="h-3.5 w-3.5" />
+                                            </button>
+                                        </span>
+                                    ))}
+                                </div>
+                            )}
+                            <div>
+                                <label
+                                    htmlFor="newOtherInterest"
+                                    className="text-sm font-medium select-none"
+                                >
+                                    Outros interesses
+                                </label>
+                                <div className="flex gap-2 my-1">
+                                    <Input
+                                        id="newOtherInterest"
+                                        name="newOtherInterest"
+                                        value={newOtherInterest}
+                                        onChange={(event) => {
+                                            setNewOtherInterest(event.target.value);
+                                            setOtherInterestError(null);
+                                        }}
+                                        onKeyDown={(event) => {
+                                            if (event.key === 'Enter') {
+                                                event.preventDefault();
+                                                addOtherInterests();
+                                            }
+                                        }}
+                                        maxLength={300}
+                                        disabled={isPending}
+                                        error={otherInterestError ?? undefined}
+                                        placeholder="Ex.: fotografia, astronomia"
+                                    />
+                                    <Button
+                                        type="button"
+                                        variant="outline"
+                                        size="sm"
+                                        icon={Plus}
+                                        disabled={isPending || !newOtherInterest.trim()}
+                                        onClick={addOtherInterests}
+                                        className="h-10"
+                                    >
+                                    </Button>
+                                </div>
+                                <p className="text-xs text-slate-500 flex">
+                                    {otherInterestError
+                                        ? undefined
+                                        : <>Pressione Enter ou clique em <Plus size={14}/> para adicionar. Até 300 caracteres no total.</>
+                                    }
+                                </p>
+                            </div>
+                        </div>
                         <div className="flex flex-col gap-1.5">
                             <label htmlFor="adocao-resumo" className="text-sm font-medium">
                                 Apresentação pessoal
@@ -666,11 +777,11 @@ export function AdoptionRegistrationForm({
                                 <dd className="mt-1 font-medium">{capacidade || 'Não informado'}</dd>
                             </div>
                         )}
-                        {(interesses.length > 0 || outrosInteresses) && (
+                        {(interesses.length > 0 || otherInterestTags.length > 0) && (
                             <div>
                                 <dt className="text-xs font-medium uppercase tracking-wide text-slate-500">Interesses</dt>
                                 <dd className="mt-1 font-medium">
-                                    {[...interesses, outrosInteresses].filter(Boolean).join(', ')}
+                                    {[...interesses, ...otherInterestTags].join(', ')}
                                 </dd>
                             </div>
                         )}
