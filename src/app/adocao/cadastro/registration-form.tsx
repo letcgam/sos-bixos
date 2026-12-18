@@ -90,9 +90,7 @@ export function AdoptionRegistrationForm({
     const [isCancelDialogOpen, setIsCancelDialogOpen] = useState(false);
     const isCancelledRegistration = registration !== null && !registration.ativo;
     const editableRegistration = registration?.ativo ? registration : null;
-    const initialLocation = isCancelledRegistration
-        ? { instituicaoId: '', unidadeId: '', cursoId: '' }
-        : getInitialLocation(options, profileLocation, editableRegistration);
+    const initialLocation = getInitialLocation(options, profileLocation, editableRegistration);
     const [papel, setPapel] = useState<AdoptionRole | ''>(editableRegistration?.papel ?? '');
     const [instituicaoId, setInstituicaoId] = useState(
         String(initialLocation.instituicaoId || ''),
