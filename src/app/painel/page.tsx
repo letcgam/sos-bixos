@@ -66,7 +66,7 @@ export default async function PanelPage() {
                         <div className="flex gap-2 items-center my-3">
                             {
                                 logoInstituicao
-                                ? <Image src={logoInstituicao} width={40} height={40} alt="Logo da instituição" className="object-contain aspect-square rounded-md border border-neutral-200 dark:border-neutral-700" />
+                                ? <Image src={logoInstituicao} width={40} height={40} alt="Logo da instituição" className="object-cover aspect-square rounded-md border border-neutral-200 dark:border-neutral-700" />
                                 : null
                             }
                             <div>
