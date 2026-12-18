@@ -4,7 +4,6 @@ import {
     ArrowLeft,
     ArrowRight,
     Baby,
-    CheckCircle2,
     GraduationCap,
     HeartHandshake,
     SlidersHorizontal,
@@ -12,6 +11,7 @@ import {
 } from 'lucide-react';
 import { Button } from '@/app/components/button';
 import { createClient } from '@/utils/supabase/server';
+import { getAdoptionRegistration } from '@/lib/supabase-admin';
 
 export const metadata: Metadata = {
     title: 'Programa Adote um Bixo',
@@ -40,6 +40,14 @@ export default async function AdocaoPage() {
     const supabase = createClient(await cookies());
     const { data: { user } } = await supabase.auth.getUser();
     const signupHref = user ? '/adocao/cadastro' : '/cadastro';
+    const registrationResult = user ? await getAdoptionRegistration(user.id) : null;
+    const adoptionRegistrationCTA = !user
+        ? 'Criar meu cadastro'
+        : registrationResult?.error
+            ? 'Consultar inscrição'
+            : registrationResult?.data?.ativo
+                ? 'Ver minha inscrição'
+                : 'Participar do programa';
 
     return (
         <main className="w-full bg-background px-6 py-10 text-foreground sm:py-14">
@@ -61,7 +69,7 @@ export default async function AdocaoPage() {
                         </p>
                         <div className="mt-7 flex flex-col items-start gap-3">
                             <Button href={signupHref} size="lg" icon={ArrowRight} iconPosition="right">
-                                {user ? 'Participar do programa' : 'Criar meu cadastro'}
+                                {adoptionRegistrationCTA}
                             </Button>
                             <Button href="/" size="sm" variant="outline" icon={ArrowLeft}>
                                 Voltar ao início
