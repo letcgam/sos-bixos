@@ -2,6 +2,7 @@ import 'server-only';
 import { createClient } from '@supabase/supabase-js';
 import { isStaffRole, type ProfileFunction, type StaffRole } from '@/lib/profile-role';
 import {
+    ADOPTION_CAPACITY_LIMIT,
     ADOPTION_INTERESTS,
     isAdoptionRole,
     isAdoptionShift,
@@ -274,7 +275,8 @@ export async function getAdoptionRegistration(
     const capacityIsValid = data.capacidade_calouros === null
         || (typeof data.capacidade_calouros === 'number'
             && Number.isSafeInteger(data.capacidade_calouros)
-            && data.capacidade_calouros > 0);
+            && data.capacidade_calouros > 0
+            && data.capacidade_calouros <= ADOPTION_CAPACITY_LIMIT);
 
     if (
         !isAdoptionRole(data.papel)
@@ -286,7 +288,6 @@ export async function getAdoptionRegistration(
         || typeof data.resumo !== 'string'
         || (data.outros_interesses !== null && typeof data.outros_interesses !== 'string')
         || typeof data.ativo !== 'boolean'
-        || (data.papel === 'veterano' && !data.capacidade_calouros)
         || (data.papel === 'calouro' && data.capacidade_calouros !== null)
     ) {
         console.error('Adoption registration contains unsupported data:', data);
@@ -360,10 +361,11 @@ export async function saveAdoptionRegistration(
         registration.resumo.length > 500
         || registration.outrosInteresses.length > 300
         || (registration.papel === 'veterano'
-            && (!registration.capacidadeCalouros
-                || !Number.isSafeInteger(registration.capacidadeCalouros)
+            && registration.capacidadeCalouros !== null
+            && (!Number.isSafeInteger(registration.capacidadeCalouros)
                 || registration.capacidadeCalouros < 1
-                || registration.capacidadeCalouros > 2147483647))
+                || registration.capacidadeCalouros > ADOPTION_CAPACITY_LIMIT))
+        || (registration.papel === 'calouro' && registration.capacidadeCalouros !== null)
     ) {
         return { error: 'Confira o resumo, interesses e capacidade informados.' };
     }

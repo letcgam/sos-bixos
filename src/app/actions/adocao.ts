@@ -5,6 +5,8 @@ import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import {
     ADOPTION_INTERESTS,
+    ADOPTION_CAPACITY_LIMIT,
+    ADOPTION_UNLIMITED_CAPACITY_LABEL,
     isAdoptionRole,
     isAdoptionShift,
 } from '@/lib/adocao';
@@ -56,9 +58,12 @@ export async function manageAdoptionRegistrationAction(
     const cursoId = getPositiveInteger(getTextField(formData, 'cursoId'));
     const turno = getTextField(formData, 'turno');
     const capacidadeValue = getTextField(formData, 'capacidadeCalouros');
-    const capacidadeCalouros = capacidadeValue
-        ? getPositiveInteger(capacidadeValue)
-        : null;
+    const capacityIsUnlimited = capacidadeValue === ADOPTION_UNLIMITED_CAPACITY_LABEL;
+    const parsedCapacity = capacityIsUnlimited ? null : getPositiveInteger(capacidadeValue);
+    const hasCapacityInput = capacityIsUnlimited || parsedCapacity !== null;
+    const capacidadeCalouros = parsedCapacity !== null && parsedCapacity > ADOPTION_CAPACITY_LIMIT
+        ? null
+        : parsedCapacity;
     const resumoValue = formData.get('resumo');
     const outrosInteressesValue = formData.get('outrosInteresses');
     if (
@@ -97,17 +102,14 @@ export async function manageAdoptionRegistrationAction(
     }
 
     if (
-        (papel === 'veterano' && !capacidadeCalouros)
-        || (papel === 'veterano' && (capacidadeCalouros ?? 0) > 2147483647)
+        (papel === 'veterano' && !hasCapacityInput)
         || resumo.length > 500
         || outrosInteresses.length > 300
     ) {
         return {
             intent: 'save',
-            error: papel === 'veterano' && !capacidadeCalouros
+            error: papel === 'veterano' && !hasCapacityInput
                 ? 'Informe quantos calouros você pode acompanhar.'
-                : papel === 'veterano' && (capacidadeCalouros ?? 0) > 2147483647
-                    ? 'A quantidade de calouros excede o limite permitido.'
                 : 'O resumo deve ter até 500 caracteres e os interesses adicionais até 300.',
         };
     }

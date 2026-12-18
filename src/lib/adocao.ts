@@ -1,6 +1,9 @@
 export const ADOPTION_ROLES = ['calouro', 'veterano'] as const;
 export type AdoptionRole = typeof ADOPTION_ROLES[number];
 
+export const ADOPTION_CAPACITY_LIMIT = 10;
+export const ADOPTION_UNLIMITED_CAPACITY_LABEL = 'Sem limite';
+
 export const ADOPTION_SHIFTS = [
     { value: 'matutino', label: 'Manhã' },
     { value: 'vespertino', label: 'Tarde' },

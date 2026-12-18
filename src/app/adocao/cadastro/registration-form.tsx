@@ -19,8 +19,10 @@ import { Button } from '@/app/components/button';
 import { Input } from '@/app/components/input';
 import { Select } from '@/app/components/select';
 import {
+    ADOPTION_CAPACITY_LIMIT,
     ADOPTION_INTERESTS,
     ADOPTION_SHIFTS,
+    ADOPTION_UNLIMITED_CAPACITY_LABEL,
     type AdoptionRole,
 } from '@/lib/adocao';
 import type {
@@ -98,9 +100,41 @@ export function AdoptionRegistrationForm({
         editableRegistration?.outrosInteresses ?? '',
     );
     const [resumo, setResumo] = useState(editableRegistration?.resumo ?? '');
-    const [capacidade, setCapacidade] = useState(
-        editableRegistration?.capacidadeCalouros?.toString() ?? '1',
-    );
+    const [capacidade, setCapacidade] = useState(() => {
+        const savedCapacity = editableRegistration?.capacidadeCalouros;
+        return editableRegistration?.papel === 'veterano'
+            && (savedCapacity === null || (savedCapacity ?? 0) > ADOPTION_CAPACITY_LIMIT)
+            ? ADOPTION_UNLIMITED_CAPACITY_LABEL
+            : String(savedCapacity ?? 1);
+    });
+
+    function atualizarCapacidade(
+        value: string,
+        adjustment: 'input' | 'increment' | 'decrement' = 'input',
+    ) {
+        if (value === ADOPTION_UNLIMITED_CAPACITY_LABEL && adjustment !== 'input') {
+            setCapacidade(adjustment === 'decrement'
+                ? String(ADOPTION_CAPACITY_LIMIT)
+                : ADOPTION_UNLIMITED_CAPACITY_LABEL);
+            return;
+        }
+
+        if (!/^\d+$/.test(value)) {
+            setCapacidade('1');
+            return;
+        }
+
+        const numericValue = Number(value);
+        const adjustedValue = adjustment === 'increment'
+            ? numericValue + 1
+            : adjustment === 'decrement'
+                ? numericValue - 1
+                : numericValue;
+
+        setCapacidade(adjustedValue > ADOPTION_CAPACITY_LIMIT
+            ? ADOPTION_UNLIMITED_CAPACITY_LABEL
+            : String(Math.max(adjustedValue, 1)));
+    }
     const [stepError, setStepError] = useState<string | null>(null);
 
     const unidades = options.unidades.filter(
@@ -161,14 +195,17 @@ export function AdoptionRegistrationForm({
             setStepError('Escolha se deseja participar como calouro ou veterano.');
             return;
         }
+        const numericCapacity = Number(capacidade);
+        const hasValidCapacity = capacidade === ADOPTION_UNLIMITED_CAPACITY_LABEL
+            || (Number.isSafeInteger(numericCapacity)
+                && numericCapacity >= 1
+                && numericCapacity <= ADOPTION_CAPACITY_LIMIT);
         if (
             step === 1
             && (!instituicaoId || !unidadeId || !cursoId || !turno
                 || (papel === 'veterano'
                     && (!capacidade
-                        || !Number.isSafeInteger(Number(capacidade))
-                        || Number(capacidade) < 1
-                        || Number(capacidade) > 2147483647)))
+                        || !hasValidCapacity)))
         ) {
             setStepError(papel === 'veterano' && !capacidade
                 ? 'Informe quantos calouros você pode acompanhar.'
@@ -263,7 +300,12 @@ export function AdoptionRegistrationForm({
                                 <div className="grid gap-4 sm:grid-cols-2">
                                     <div>
                                         <dt className="text-xs font-medium uppercase tracking-wide text-slate-500">Vagas de acompanhamento</dt>
-                                        <dd className="mt-1 font-medium">{editableRegistration.capacidadeCalouros}</dd>
+                                        <dd className="mt-1 font-medium">
+                                            {editableRegistration.capacidadeCalouros === null
+                                                || editableRegistration.capacidadeCalouros > ADOPTION_CAPACITY_LIMIT
+                                                ? ADOPTION_UNLIMITED_CAPACITY_LABEL
+                                                : editableRegistration.capacidadeCalouros ?? 0}
+                                        </dd>
                                     </div>
                                     <div>
                                         <dt className="text-xs font-medium uppercase tracking-wide text-slate-500">Calouros adotados</dt>
@@ -272,10 +314,13 @@ export function AdoptionRegistrationForm({
                                     <div>
                                         <dt className="text-xs font-medium uppercase tracking-wide text-slate-500">Vagas disponíveis</dt>
                                         <dd className="mt-1 font-medium">
-                                            {Math.max(
-                                                (editableRegistration.capacidadeCalouros ?? 0) - activeAdoptionsCount,
-                                                0,
-                                            )}
+                                            {editableRegistration.capacidadeCalouros === null
+                                                || editableRegistration.capacidadeCalouros > ADOPTION_CAPACITY_LIMIT
+                                                ? ADOPTION_UNLIMITED_CAPACITY_LABEL
+                                                : Math.max(
+                                                    (editableRegistration.capacidadeCalouros ?? 0) - activeAdoptionsCount,
+                                                    0,
+                                                )}
                                         </dd>
                                     </div>
                                 </div>
@@ -482,7 +527,7 @@ export function AdoptionRegistrationForm({
                                 <div className="flex gap-2 py-2">
                                     <Button variant="outline" className="min-h-10 min-w-10 p-0" onClick={(e) => {
                                         e.preventDefault()
-                                        setCapacidade(String(Math.max(1, (Number(capacidade) || 1) - 1)));
+                                        atualizarCapacidade(capacidade, 'decrement');
                                     }}>
                                         <Minus/>
                                     </Button>
@@ -490,17 +535,16 @@ export function AdoptionRegistrationForm({
                                         id="capacidadeCalouros"
                                         name="capacidadeCalouros"
                                         className="text-center"
-                                        type="number"
+                                        inputMode="numeric"
                                         min={1}
-                                        max={2147483647}
                                         step={1}
                                         value={capacidade}
-                                        onChange={(event) => setCapacidade(event.target.value)}
+                                        onChange={(event) => atualizarCapacidade(event.target.value)}
                                         required
                                     />
                                     <Button variant="outline" className="min-h-10 min-w-10 p-0" onClick={(e) => {
                                         e.preventDefault()
-                                        setCapacidade(String((Number(capacidade) || 0) + 1))
+                                        atualizarCapacidade(capacidade, 'increment')
                                     }}>
                                         <Plus/>
                                     </Button>
