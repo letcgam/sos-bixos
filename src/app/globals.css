@@ -69,6 +69,22 @@ body {
   animation: social-icons-scroll 24s linear infinite;
 }
 
+@keyframes location-selection-confirmation {
+  0%, 100% {
+    box-shadow: 0 0 0 0 rgb(99 102 241 / 0.15);
+    transform: scale(1);
+  }
+
+  50% {
+    box-shadow: 0 0 0 6px rgb(99 102 241 / 0.4);
+    transform: scale(1.025);
+  }
+}
+
+.location-selection-confirmation {
+  animation: location-selection-confirmation 650ms ease-in-out infinite;
+}
+
 @keyframes social-icons-scroll {
   to {
     transform: translateX(-50%);
@@ -80,6 +96,10 @@ body {
     animation: none;
     justify-content: center;
     width: 100%;
+  }
+
+  .location-selection-confirmation {
+    animation: none;
   }
 
   .social-icons-marquee-group + .social-icons-marquee-group {
