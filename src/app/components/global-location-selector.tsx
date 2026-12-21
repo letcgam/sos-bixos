@@ -23,6 +23,7 @@ export function GlobalLocationSelector() {
     const [instituicaoId, setInstituicaoId] = useState<string | null>(null);
     const [estado, setEstado] = useState<string | null>(null);
     const [cidade, setCidade] = useState<string | null>(null);
+    const [menuPortalTarget, setMenuPortalTarget] = useState<HTMLElement | null>(null);
 
     const unidade = selection?.tipo === 'unidade'
         ? directory.unidades.find(({ id }) => id === selection.id)
@@ -90,6 +91,7 @@ export function GlobalLocationSelector() {
         setInstituicaoId(selectedUnit ? String(selectedUnit.instituicaoId) : selection?.tipo === 'instituicao' ? String(selection.id) : null);
         setEstado(selectedUnit?.estado ?? null);
         setCidade(selectedUnit?.cidade ?? null);
+        setMenuPortalTarget(document.body);
         setSelectorOpen(true);
     }
 
@@ -244,6 +246,7 @@ export function GlobalLocationSelector() {
                                         <Select
                                             label="Estado"
                                             options={estados}
+                                            menuPortalTarget={menuPortalTarget}
                                             value={estado}
                                             onChange={(value) => {
                                                 setEstado(value);
@@ -255,6 +258,7 @@ export function GlobalLocationSelector() {
                                         <Select
                                             label="Cidade"
                                             options={cidades}
+                                            menuPortalTarget={menuPortalTarget}
                                             value={cidade}
                                             onChange={(value) => {
                                                 setCidade(value);
@@ -281,6 +285,7 @@ export function GlobalLocationSelector() {
                                         <Select
                                             label="Instituição"
                                             options={instituicaoOptions}
+                                            menuPortalTarget={menuPortalTarget}
                                             value={instituicaoId}
                                             onChange={setInstituicaoId}
                                             placeholder="Busque e selecione uma instituição"

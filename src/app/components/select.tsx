@@ -37,6 +37,7 @@ export interface SelectProps<Option extends SelectOption> {
     isClearable?: boolean;
     isLoading?: boolean;
     required?: boolean;
+    menuPortalTarget?: HTMLElement | null;
 }
 
 function isOptionGroup<Option extends SelectOption>(
@@ -68,6 +69,7 @@ export function Select<Option extends SelectOption>({
     isClearable = false,
     isLoading = false,
     required = false,
+    menuPortalTarget,
 }: Readonly<SelectProps<Option>>) {
     const [isFocused, setIsFocused] = useState(false);
     const [searchValue, setSearchValue] = useState('');
@@ -120,6 +122,8 @@ export function Select<Option extends SelectOption>({
                 isSearchable={isSearchable}
                 isClearable={isClearable}
                 isLoading={isLoading}
+                menuPortalTarget={menuPortalTarget}
+                menuPosition={menuPortalTarget ? 'fixed' : 'absolute'}
                 controlShouldRenderValue={!isFocused || !isSearchable || searchValue.length === 0}
                 inputValue={isFocused && isSearchable ? searchValue : ''}
                 options={options}
@@ -145,6 +149,9 @@ export function Select<Option extends SelectOption>({
                 placeholder={placeholder}
                 noOptionsMessage={() => noOptionsMessage}
                 unstyled
+                styles={menuPortalTarget
+                    ? { menuPortal: (base) => ({ ...base, zIndex: 60 }) }
+                    : undefined}
                 classNames={{
                     control: ({ isDisabled: controlDisabled, isFocused }) => [
                         'flex w-full items-center border bg-white transition-colors duration-150 dark:bg-neutral-900',
