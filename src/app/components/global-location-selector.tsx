@@ -1,11 +1,13 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import { Check, Eraser, MapPin, X } from 'lucide-react';
 import { Button } from '@/app/components/button';
 import { Select, type SelectOption } from '@/app/components/select';
 import { useGlobalLocation, type GlobalLocationSelection } from './global-location-provider';
+
+const SELECTION_CONFIRMATION_DELAY = 1000;
 
 export function GlobalLocationSelector() {
     const {
@@ -23,6 +25,26 @@ export function GlobalLocationSelector() {
     const [instituicaoId, setInstituicaoId] = useState<string | null>(null);
     const [estado, setEstado] = useState<string | null>(null);
     const [cidade, setCidade] = useState<string | null>(null);
+    const [menuPortalTarget, setMenuPortalTarget] = useState<HTMLElement | null>(null);
+    const [pendingSelection, setPendingSelection] = useState<GlobalLocationSelection | null>(null);
+    const selectionTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+    const clearSelectionTimer = useCallback(() => {
+        if (selectionTimerRef.current !== null) {
+            clearTimeout(selectionTimerRef.current);
+            selectionTimerRef.current = null;
+        }
+    }, []);
+
+    const cancelSelectionConfirmation = useCallback(() => {
+        clearSelectionTimer();
+        setPendingSelection(null);
+    }, [clearSelectionTimer]);
+
+    const closeSelector = useCallback(() => {
+        cancelSelectionConfirmation();
+        setSelectorOpen(false);
+    }, [cancelSelectionConfirmation, setSelectorOpen]);
 
     const unidade = selection?.tipo === 'unidade'
         ? directory.unidades.find(({ id }) => id === selection.id)
@@ -82,6 +104,7 @@ export function GlobalLocationSelector() {
         : authenticatedInstitution?.nome ?? null;
 
     function openSelector() {
+        cancelSelectionConfirmation();
         const selectedUnit = selection?.tipo === 'unidade'
             ? directory.unidades.find(({ id }) => id === selection.id)
             : selection?.tipo === 'instituicao'
@@ -90,10 +113,11 @@ export function GlobalLocationSelector() {
         setInstituicaoId(selectedUnit ? String(selectedUnit.instituicaoId) : selection?.tipo === 'instituicao' ? String(selection.id) : null);
         setEstado(selectedUnit?.estado ?? null);
         setCidade(selectedUnit?.cidade ?? null);
+        setMenuPortalTarget(document.body);
         setSelectorOpen(true);
     }
 
-    function commitSelection(nextSelection: GlobalLocationSelection) {
+    const commitSelection = useCallback((nextSelection: GlobalLocationSelection) => {
         setSelection(nextSelection);
 
         if (pathname === '/canais') {
@@ -105,8 +129,17 @@ export function GlobalLocationSelector() {
             router.replace(query ? `${pathname}?${query}` : pathname);
         }
 
-        setSelectorOpen(false);
-    }
+        closeSelector();
+    }, [closeSelector, pathname, router, setSelection]);
+
+    const confirmSelection = useCallback((nextSelection: GlobalLocationSelection) => {
+        clearSelectionTimer();
+        setPendingSelection(nextSelection);
+        selectionTimerRef.current = setTimeout(() => {
+            selectionTimerRef.current = null;
+            commitSelection(nextSelection);
+        }, SELECTION_CONFIRMATION_DELAY);
+    }, [clearSelectionTimer, commitSelection]);
 
     function clearSelection() {
         setSelection(null);
@@ -117,7 +150,7 @@ export function GlobalLocationSelector() {
         if (query !== window.location.search.replace(/^\?/, '')) {
             router.replace(query ? `${pathname}?${query}` : pathname);
         }
-        setSelectorOpen(false);
+        closeSelector();
     }
 
     useEffect(() => {
@@ -127,7 +160,7 @@ export function GlobalLocationSelector() {
         document.documentElement.style.overflow = 'hidden';
 
         function handleKeyDown(event: KeyboardEvent) {
-            if (event.key === 'Escape') setSelectorOpen(false);
+            if (event.key === 'Escape') closeSelector();
         }
 
         window.addEventListener('keydown', handleKeyDown);
@@ -135,7 +168,9 @@ export function GlobalLocationSelector() {
             window.removeEventListener('keydown', handleKeyDown);
             document.documentElement.style.overflow = previousOverflow;
         };
-    }, [isSelectorOpen, setSelectorOpen]);
+    }, [closeSelector, isSelectorOpen]);
+
+    useEffect(() => clearSelectionTimer, [clearSelectionTimer]);
 
     return (
         <>
@@ -160,7 +195,7 @@ export function GlobalLocationSelector() {
                     <button
                         type="button"
                         aria-label="Fechar seleção de instituição ou unidade"
-                        onClick={() => setSelectorOpen(false)}
+                        onClick={closeSelector}
                         className="absolute inset-0 cursor-default bg-slate-950/50"
                     />
                     <section
@@ -181,12 +216,18 @@ export function GlobalLocationSelector() {
                             <button
                                 type="button"
                                 aria-label="Fechar"
-                                onClick={() => setSelectorOpen(false)}
+                                onClick={closeSelector}
                                 className="rounded-full p-2 text-slate-500 hover:bg-slate-100 hover:text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500 dark:hover:bg-neutral-800 dark:hover:text-white"
                             >
                                 <X aria-hidden="true" className="h-5 w-5" />
                             </button>
                         </div>
+
+                        {pendingSelection && (
+                            <p role="status" className="mt-4 rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-200">
+                                Seleção feita. Fechando esta janela...
+                            </p>
+                        )}
 
                         {[directoryError, storageError].filter((error): error is string => Boolean(error)).map((error) => (
                             <p key={error} role="alert" className="mt-4 rounded-lg border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-800 dark:border-red-900 dark:bg-red-950/40 dark:text-red-200">
@@ -219,10 +260,18 @@ export function GlobalLocationSelector() {
                                 <Button
                                     type="button"
                                     size="sm"
-                                    variant="outline"
+                                    variant={
+                                        pendingSelection?.tipo === authenticatedSelection.tipo
+                                            && pendingSelection.id === authenticatedSelection.id
+                                            ? 'primary'
+                                            : 'outline'
+                                    }
                                     icon={Check}
-                                    className="mt-3"
-                                    onClick={() => commitSelection(authenticatedSelection)}
+                                    className={`mt-3 ${pendingSelection?.tipo === authenticatedSelection.tipo
+                                        && pendingSelection.id === authenticatedSelection.id
+                                        ? 'location-selection-confirmation'
+                                        : ''}`}
+                                    onClick={() => confirmSelection(authenticatedSelection)}
                                 >
                                     Usar localização do meu perfil
                                 </Button>
@@ -244,8 +293,10 @@ export function GlobalLocationSelector() {
                                         <Select
                                             label="Estado"
                                             options={estados}
+                                            menuPortalTarget={menuPortalTarget}
                                             value={estado}
                                             onChange={(value) => {
+                                                cancelSelectionConfirmation();
                                                 setEstado(value);
                                                 setCidade(null);
                                                 setInstituicaoId(null);
@@ -255,8 +306,10 @@ export function GlobalLocationSelector() {
                                         <Select
                                             label="Cidade"
                                             options={cidades}
+                                            menuPortalTarget={menuPortalTarget}
                                             value={cidade}
                                             onChange={(value) => {
+                                                cancelSelectionConfirmation();
                                                 setCidade(value);
                                                 setInstituicaoId(null);
                                             }}
@@ -281,8 +334,12 @@ export function GlobalLocationSelector() {
                                         <Select
                                             label="Instituição"
                                             options={instituicaoOptions}
+                                            menuPortalTarget={menuPortalTarget}
                                             value={instituicaoId}
-                                            onChange={setInstituicaoId}
+                                            onChange={(value) => {
+                                                cancelSelectionConfirmation();
+                                                setInstituicaoId(value);
+                                            }}
                                             placeholder="Busque e selecione uma instituição"
                                         />
                                     )}
@@ -298,12 +355,23 @@ export function GlobalLocationSelector() {
                                     <div className="space-y-3">
                                         <Button
                                             type="button"
-                                            variant="outline"
+                                            variant={
+                                                pendingSelection?.tipo === 'instituicao'
+                                                    && pendingSelection.id === Number(instituicaoId)
+                                                    ? 'primary'
+                                                    : 'outline'
+                                            }
                                             icon={Check}
+                                            className={
+                                                pendingSelection?.tipo === 'instituicao'
+                                                    && pendingSelection.id === Number(instituicaoId)
+                                                    ? 'location-selection-confirmation'
+                                                    : ''
+                                            }
                                             onClick={() => {
                                                 const id = Number(instituicaoId);
                                                 if (Number.isSafeInteger(id) && id > 0) {
-                                                    commitSelection({ tipo: 'instituicao', id });
+                                                    confirmSelection({ tipo: 'instituicao', id });
                                                 }
                                             }}
                                         >
@@ -315,23 +383,31 @@ export function GlobalLocationSelector() {
                                             </p>
                                         ) : (
                                             <ul className="grid gap-2 sm:grid-cols-2">
-                                                {unidadesDaInstituicao.map((unit) => (
-                                                    <li key={unit.id}>
-                                                        <Button
-                                                            type="button"
-                                                            variant={selection?.tipo === 'unidade' && selection.id === unit.id ? 'primary' : 'outline'}
-                                                            className="w-full justify-start rounded-xl text-left"
-                                                            onClick={() => commitSelection({ tipo: 'unidade', id: unit.id })}
-                                                        >
-                                                            <span className="flex flex-col items-start">
-                                                                <span>{unit.nome}</span>
-                                                                <span className="text-xs opacity-75">
-                                                                    {unit.cidade}, {unit.estado}
+                                                {unidadesDaInstituicao.map((unit) => {
+                                                    const isSelected = selection?.tipo === 'unidade'
+                                                        && selection.id === unit.id;
+                                                    const isPending = pendingSelection?.tipo === 'unidade'
+                                                        && pendingSelection.id === unit.id;
+
+                                                    return (
+                                                        <li key={unit.id}>
+                                                            <Button
+                                                                type="button"
+                                                                aria-pressed={isSelected || isPending}
+                                                                variant={isSelected || isPending ? 'primary' : 'outline'}
+                                                                className={`w-full justify-start rounded-xl text-left ${isPending ? 'location-selection-confirmation' : ''}`}
+                                                                onClick={() => confirmSelection({ tipo: 'unidade', id: unit.id })}
+                                                            >
+                                                                <span className="flex flex-col items-start">
+                                                                    <span>{unit.nome}</span>
+                                                                    <span className="text-xs opacity-75">
+                                                                        {unit.cidade}, {unit.estado}
+                                                                    </span>
                                                                 </span>
-                                                            </span>
-                                                        </Button>
-                                                    </li>
-                                                ))}
+                                                            </Button>
+                                                        </li>
+                                                    );
+                                                })}
                                             </ul>
                                         )}
                                     </div>
