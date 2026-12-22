@@ -13,6 +13,7 @@ import {
 import { requireAuthenticatedUser } from '@/lib/auth';
 import {
     cancelAdoptionRegistration,
+    createAdoptionRequest,
     saveAdoptionRegistration,
 } from '@/lib/supabase-admin';
 
@@ -21,9 +22,43 @@ export type AdoptionRegistrationActionState = {
     error?: string;
 } | null;
 
+export type AdoptionRequestActionState = {
+    status: 'success' | 'error';
+    message: string;
+} | null;
+
 function getTextField(formData: FormData, name: string): string | null {
     const value = formData.get(name);
     return typeof value === 'string' ? value.trim() : null;
+}
+
+export async function requestAdoptionAction(
+    _previousState: AdoptionRequestActionState,
+    formData: FormData,
+): Promise<AdoptionRequestActionState> {
+    const user = await requireAuthenticatedUser();
+    const veteranId = getTextField(formData, 'veteranoId');
+    const rawMessage = formData.get('mensagemSolicitacao');
+
+    if (!veteranId) {
+        return { status: 'error', message: 'Não foi possível identificar o veterano selecionado.' };
+    }
+    if (rawMessage !== null && typeof rawMessage !== 'string') {
+        return { status: 'error', message: 'Confira a mensagem informada.' };
+    }
+
+    const message = typeof rawMessage === 'string' ? rawMessage.trim() : '';
+    if (message.length > 500) {
+        return { status: 'error', message: 'A mensagem deve ter até 500 caracteres.' };
+    }
+
+    const result = await createAdoptionRequest(user.id, veteranId, message);
+    if (result.error) {
+        return { status: 'error', message: result.error };
+    }
+
+    revalidatePath('/adocao/solicitacoes');
+    return { status: 'success', message: 'Solicitação enviada ao veterano.' };
 }
 
 function getPositiveInteger(value: string | null): number | null {

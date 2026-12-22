@@ -114,6 +114,7 @@ export type AvailableVeteran = {
     outrosInteresses: string;
     resumo: string;
     vagasRestantes: number | null;
+    statusSolicitacao: 'pendente' | 'aceito' | null;
 };
 
 type RelatedRecords<T> = T | T[] | null;
@@ -366,6 +367,111 @@ export async function getActiveAdoptionsCount(
     return { data: count, error: null };
 }
 
+export async function createAdoptionRequest(
+    calouroId: string,
+    veteranoId: string,
+    mensagem: string,
+): Promise<{ error: string | null }> {
+    const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+    if (!uuidPattern.test(calouroId) || !uuidPattern.test(veteranoId) || calouroId === veteranoId) {
+        return { error: 'Não foi possível identificar o veterano selecionado.' };
+    }
+    if (mensagem.length > 500) {
+        return { error: 'A mensagem deve ter até 500 caracteres.' };
+    }
+
+    const supabase = createAdminClient();
+    if (!supabase) {
+        return {
+            error: 'As solicitações do programa não estão configuradas no servidor.',
+        };
+    }
+
+    const [calouroResult, veteranoResult] = await Promise.all([
+        supabase
+            .from('adocao_inscricao')
+            .select('papel, ativo')
+            .eq('perfil_id', calouroId)
+            .maybeSingle(),
+        supabase
+            .from('adocao_inscricao')
+            .select('papel, ativo, capacidade_calouros')
+            .eq('perfil_id', veteranoId)
+            .maybeSingle(),
+    ]);
+
+    if (calouroResult.error) {
+        console.error('Failed to validate freshman adoption registration:', calouroResult.error);
+        return { error: 'Não foi possível validar sua inscrição no programa.' };
+    }
+    if (veteranoResult.error) {
+        console.error('Failed to validate veteran adoption registration:', veteranoResult.error);
+        return { error: 'Não foi possível validar a inscrição do veterano.' };
+    }
+
+    if (calouroResult.data?.papel !== 'calouro' || calouroResult.data.ativo !== true) {
+        return { error: 'É necessária uma inscrição ativa como calouro para solicitar uma adoção.' };
+    }
+    if (
+        veteranoResult.data?.papel !== 'veterano'
+        || veteranoResult.data.ativo !== true
+        || !isValidAdoptionCapacity(veteranoResult.data.capacidade_calouros)
+    ) {
+        return { error: 'Este veterano não possui uma inscrição ativa no programa.' };
+    }
+
+    const { data: existingRequest, error: existingRequestError } = await supabase
+        .from('adocao')
+        .select('id')
+        .eq('calouro_id', calouroId)
+        .eq('veterano_id', veteranoId)
+        .in('status', ['pendente', 'aceito'])
+        .limit(1)
+        .maybeSingle();
+
+    if (existingRequestError) {
+        console.error('Failed to check for duplicate adoption request:', existingRequestError);
+        return { error: 'Não foi possível verificar se já existe uma solicitação.' };
+    }
+    if (existingRequest) {
+        return { error: 'Você já tem uma solicitação pendente ou uma adoção ativa com este veterano.' };
+    }
+
+    const { count, error: capacityError } = await supabase
+        .from('adocao')
+        .select('id', { count: 'exact', head: true })
+        .eq('veterano_id', veteranoId)
+        .eq('status', 'aceito');
+
+    if (capacityError || count === null) {
+        console.error('Failed to check veteran adoption capacity:', capacityError);
+        return { error: 'Não foi possível verificar as vagas deste veterano.' };
+    }
+    if (
+        veteranoResult.data.capacidade_calouros !== null
+        && count >= veteranoResult.data.capacidade_calouros
+    ) {
+        return { error: 'Este veterano não possui mais vagas disponíveis.' };
+    }
+
+    const { error: insertError } = await supabase
+        .from('adocao')
+        .insert({
+            calouro_id: calouroId,
+            veterano_id: veteranoId,
+            mensagem_solicitacao: mensagem || null,
+            status: 'pendente',
+            atualizado_em: new Date().toISOString(),
+        });
+
+    if (insertError) {
+        console.error('Failed to create adoption request:', insertError);
+        return { error: 'Não foi possível enviar a solicitação. Tente novamente.' };
+    }
+
+    return { error: null };
+}
+
 function getRelatedRecord<T>(records: RelatedRecords<T>): T | null {
     return Array.isArray(records) ? records[0] ?? null : records;
 }
@@ -502,6 +608,7 @@ export async function getAvailableVeterans(
     }
 
     const acceptedAdoptions = new Map<string, number>();
+    const adoptionStatuses = new Map<string, 'pendente' | 'aceito'>();
     const veteranIdBatchSize = 200;
     const adoptionPageSize = 500;
 
@@ -536,6 +643,30 @@ export async function getAvailableVeterans(
 
             if (page.length < adoptionPageSize) break;
             adoptionOffset += adoptionPageSize;
+        }
+
+        const { data: requesterAdoptions, error: requesterAdoptionsError } = await supabase
+            .from('adocao')
+            .select('veterano_id, status')
+            .eq('calouro_id', calouroId)
+            .in('veterano_id', veteranIds)
+            .in('status', ['pendente', 'aceito']);
+
+        if (requesterAdoptionsError) {
+            console.error('Failed to load adoption request statuses:', requesterAdoptionsError);
+            return { data: null, error: 'Não foi possível verificar suas solicitações anteriores.' };
+        }
+
+        for (const adoption of requesterAdoptions ?? []) {
+            if (
+                typeof adoption.veterano_id === 'string'
+                && (adoption.status === 'pendente' || adoption.status === 'aceito')
+            ) {
+                const currentStatus = adoptionStatuses.get(adoption.veterano_id);
+                if (adoption.status === 'aceito' || currentStatus === undefined) {
+                    adoptionStatuses.set(adoption.veterano_id, adoption.status);
+                }
+            }
         }
     }
 
@@ -588,6 +719,7 @@ export async function getAvailableVeterans(
                 vagasRestantes: veteran.capacidade === null
                     ? null
                     : veteran.capacidade - acceptedCount,
+                statusSolicitacao: adoptionStatuses.get(veteran.perfilId) ?? null,
             },
         });
     }

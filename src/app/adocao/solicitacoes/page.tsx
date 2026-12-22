@@ -4,7 +4,7 @@ import { Button } from '@/app/components/button';
 import { getAdoptionRegistration } from '@/lib/supabase-admin';
 import { requireAuthenticatedUser } from '@/lib/auth';
 import { ListaVeteranos } from './lista-veteranos';
-import { SolicitacoesRecebidas } from './solicitacoes-recebidas';
+// import { SolicitacoesRecebidas } from './solicitacoes-recebidas';
 
 export const metadata: Metadata = {
     title: 'Adoção | Adote um Bixo',
@@ -58,6 +58,17 @@ export default async function AdoptionRequestsPage() {
                         Editar inscrição
                     </Button>
                 </header>
+
+                {isCalouro
+                    ? (
+                        <ListaVeteranos
+                            calouroId={user.id}
+                            calouroRegistration={registration}
+                        />
+                    )
+                    :   null
+                    // <SolicitacoesRecebidas veteranId={user.id} />
+                }
             </section>
         </main>
     );
