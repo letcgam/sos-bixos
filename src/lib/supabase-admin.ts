@@ -4,6 +4,7 @@ import { isStaffRole, type ProfileFunction, type StaffRole } from '@/lib/profile
 import {
     ADOPTION_CAPACITY_LIMIT,
     ADOPTION_INTERESTS,
+    ADOPTION_SHIFTS,
     isAdoptionRole,
     isAdoptionShift,
     type AdoptionRole,
@@ -99,6 +100,36 @@ export type AdoptionRegistration = {
 
 export type AdoptionRegistrationInput = Omit<AdoptionRegistration, 'ativo'> & {
     instituicaoId: number;
+};
+
+export type AvailableVeteran = {
+    perfilId: string;
+    nome: string;
+    unidade: string;
+    curso: string;
+    turno: AdoptionShift;
+    turnoLabel: string;
+    interesses: string[];
+    interessesEmComum: string[];
+    outrosInteresses: string;
+    resumo: string;
+    vagasRestantes: number | null;
+};
+
+type RelatedRecords<T> = T | T[] | null;
+
+type VeteranRegistrationRecord = {
+    perfil_id: unknown;
+    unidade_id: unknown;
+    curso_id: unknown;
+    turno: unknown;
+    interesses: unknown;
+    outros_interesses: unknown;
+    resumo: unknown;
+    capacidade_calouros: unknown;
+    perfil: RelatedRecords<{ nome: unknown }>;
+    unidade: RelatedRecords<{ nome: unknown }>;
+    curso: RelatedRecords<{ nome: unknown }>;
 };
 
 // 1. Array constante com todos os valores permitidos
@@ -333,6 +364,243 @@ export async function getActiveAdoptionsCount(
     }
 
     return { data: count, error: null };
+}
+
+function getRelatedRecord<T>(records: RelatedRecords<T>): T | null {
+    return Array.isArray(records) ? records[0] ?? null : records;
+}
+
+function isValidAdoptionCapacity(value: unknown): value is number | null {
+    return value === null
+        || (typeof value === 'number'
+            && Number.isSafeInteger(value)
+            && value > 0
+            && value <= ADOPTION_CAPACITY_LIMIT);
+}
+
+function isStringArray(value: unknown): value is string[] {
+    return Array.isArray(value) && value.every((item) => typeof item === 'string');
+}
+
+export async function getAvailableVeterans(
+    calouroId: string,
+    calouroRegistration: AdoptionRegistration,
+): Promise<{ data: AvailableVeteran[] | null; error: string | null }> {
+    if (calouroRegistration.papel !== 'calouro' || !calouroRegistration.ativo) {
+        return { data: null, error: 'É necessária uma inscrição ativa de calouro para ver os veteranos.' };
+    }
+
+    const supabase = createAdminClient();
+    if (!supabase) {
+        return {
+            data: null,
+            error: 'As inscrições do programa não estão configuradas no servidor.',
+        };
+    }
+
+    const veteranRegistrations: VeteranRegistrationRecord[] = [];
+    const registrationPageSize = 500;
+    let registrationOffset = 0;
+
+    while (true) {
+        const { data, error } = await supabase
+            .from('adocao_inscricao')
+            .select(`
+                perfil_id,
+                unidade_id,
+                curso_id,
+                turno,
+                interesses,
+                outros_interesses,
+                resumo,
+                capacidade_calouros,
+                perfil:perfil!adocao_inscricao_perfil_id_fkey (
+                    nome
+                ),
+                unidade:unidade!adocao_inscricao_unidade_id_fkey (
+                    nome
+                ),
+                curso:curso!adocao_inscricao_curso_id_fkey (
+                    nome
+                )
+            `)
+            .eq('papel', 'veterano')
+            .eq('ativo', true)
+            .neq('perfil_id', calouroId)
+            .order('atualizado_em', { ascending: false })
+            .range(registrationOffset, registrationOffset + registrationPageSize - 1);
+
+        if (error) {
+            console.error('Failed to load available adoption veterans:', error);
+            return { data: null, error: 'Não foi possível carregar os veteranos disponíveis.' };
+        }
+
+        const page: VeteranRegistrationRecord[] = data ?? [];
+        veteranRegistrations.push(...page);
+        if (page.length < registrationPageSize) break;
+        registrationOffset += registrationPageSize;
+    }
+
+    const normalizedVeterans: Array<{
+        perfilId: string;
+        unidadeId: number;
+        cursoId: number;
+        nome: string;
+        unidade: string;
+        curso: string;
+        turno: AdoptionShift;
+        interesses: string[];
+        outrosInteresses: string;
+        resumo: string;
+        capacidade: number | null;
+    }> = [];
+
+    for (const registration of veteranRegistrations) {
+        const profile = getRelatedRecord(registration.perfil);
+        const unit = getRelatedRecord(registration.unidade);
+        const course = getRelatedRecord(registration.curso);
+        const interests = registration.interesses;
+
+        if (
+            typeof registration.perfil_id !== 'string'
+            || typeof registration.unidade_id !== 'number'
+            || !Number.isSafeInteger(registration.unidade_id)
+            || typeof registration.curso_id !== 'number'
+            || !Number.isSafeInteger(registration.curso_id)
+            || typeof profile?.nome !== 'string'
+            || !profile.nome.trim()
+            || typeof unit?.nome !== 'string'
+            || typeof course?.nome !== 'string'
+            || !isAdoptionShift(registration.turno)
+            || !isValidAdoptionCapacity(registration.capacidade_calouros)
+            || !isStringArray(interests)
+            || (registration.outros_interesses !== null
+                && typeof registration.outros_interesses !== 'string')
+            || typeof registration.resumo !== 'string'
+        ) {
+            console.error('Available veteran registration contains unsupported data:', registration);
+            return { data: null, error: 'Uma inscrição de veterano contém dados inválidos.' };
+        }
+
+        normalizedVeterans.push({
+            perfilId: registration.perfil_id,
+            unidadeId: registration.unidade_id,
+            cursoId: registration.curso_id,
+            nome: profile.nome.trim(),
+            unidade: unit.nome,
+            curso: course.nome,
+            turno: registration.turno,
+            interesses: interests,
+            outrosInteresses: registration.outros_interesses ?? '',
+            resumo: registration.resumo,
+            capacidade: registration.capacidade_calouros,
+        });
+    }
+
+    if (normalizedVeterans.length === 0) {
+        return { data: [], error: null };
+    }
+
+    const acceptedAdoptions = new Map<string, number>();
+    const veteranIdBatchSize = 200;
+    const adoptionPageSize = 500;
+
+    for (let batchStart = 0; batchStart < normalizedVeterans.length; batchStart += veteranIdBatchSize) {
+        const veteranIds = normalizedVeterans
+            .slice(batchStart, batchStart + veteranIdBatchSize)
+            .map((veteran) => veteran.perfilId);
+        let adoptionOffset = 0;
+
+        while (true) {
+            const { data, error } = await supabase
+                .from('adocao')
+                .select('veterano_id')
+                .in('veterano_id', veteranIds)
+                .eq('status', 'aceito')
+                .range(adoptionOffset, adoptionOffset + adoptionPageSize - 1);
+
+            if (error) {
+                console.error('Failed to load accepted adoptions for veteran availability:', error);
+                return { data: null, error: 'Não foi possível verificar as vagas dos veteranos.' };
+            }
+
+            const page = data ?? [];
+            for (const adoption of page) {
+                if (typeof adoption.veterano_id === 'string') {
+                    acceptedAdoptions.set(
+                        adoption.veterano_id,
+                        (acceptedAdoptions.get(adoption.veterano_id) ?? 0) + 1,
+                    );
+                }
+            }
+
+            if (page.length < adoptionPageSize) break;
+            adoptionOffset += adoptionPageSize;
+        }
+    }
+
+    const veteransWithAvailability: Array<{
+        compatibilityScore: number;
+        veteran: AvailableVeteran;
+    }> = [];
+
+    for (const veteran of normalizedVeterans) {
+        const acceptedCount = acceptedAdoptions.get(veteran.perfilId) ?? 0;
+        if (veteran.capacidade !== null && acceptedCount >= veteran.capacidade) continue;
+
+        const interests = veteran.interesses.filter((interest) => (
+            ADOPTION_INTERESTS.some((allowedInterest) => allowedInterest === interest)
+        ));
+        const sharedInterests = interests.filter((interest) => (
+            calouroRegistration.interesses.includes(interest)
+        ));
+        const additionalInterests = veteran.outrosInteresses
+            .split(',')
+            .map((interest) => interest.trim())
+            .filter(Boolean);
+        const compatibilityScore = (
+            (veteran.cursoId === calouroRegistration.cursoId ? 4 : 0)
+            + (veteran.unidadeId === calouroRegistration.unidadeId ? 2 : 0)
+            + (
+                veteran.turno === calouroRegistration.turno
+                || veteran.turno === 'sem_preferencia'
+                || calouroRegistration.turno === 'sem_preferencia'
+                    ? 1
+                    : 0
+            )
+            + sharedInterests.length
+        );
+
+        veteransWithAvailability.push({
+            compatibilityScore,
+            veteran: {
+                perfilId: veteran.perfilId,
+                nome: veteran.nome,
+                unidade: veteran.unidade,
+                curso: veteran.curso,
+                turno: veteran.turno,
+                turnoLabel: ADOPTION_SHIFTS.find((shift) => shift.value === veteran.turno)?.label
+                    ?? veteran.turno,
+                interesses: [...interests, ...additionalInterests],
+                interessesEmComum: sharedInterests,
+                outrosInteresses: veteran.outrosInteresses,
+                resumo: veteran.resumo,
+                vagasRestantes: veteran.capacidade === null
+                    ? null
+                    : veteran.capacidade - acceptedCount,
+            },
+        });
+    }
+
+    veteransWithAvailability.sort((first, second) => (
+        second.compatibilityScore - first.compatibilityScore
+        || first.veteran.nome.localeCompare(second.veteran.nome, 'pt-BR')
+    ));
+
+    return {
+        data: veteransWithAvailability.map(({ veteran }) => veteran),
+        error: null,
+    };
 }
 
 export async function saveAdoptionRegistration(
