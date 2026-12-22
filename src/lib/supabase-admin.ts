@@ -491,6 +491,7 @@ function isStringArray(value: unknown): value is string[] {
 export async function getAvailableVeterans(
     calouroId: string,
     calouroRegistration: AdoptionRegistration,
+    veteranId?: string,
 ): Promise<{ data: AvailableVeteran[] | null; error: string | null }> {
     if (calouroRegistration.papel !== 'calouro' || !calouroRegistration.ativo) {
         return { data: null, error: 'É necessária uma inscrição ativa de calouro para ver os veteranos.' };
@@ -509,7 +510,7 @@ export async function getAvailableVeterans(
     let registrationOffset = 0;
 
     while (true) {
-        const { data, error } = await supabase
+        let query = supabase
             .from('adocao_inscricao')
             .select(`
                 perfil_id,
@@ -533,7 +534,13 @@ export async function getAvailableVeterans(
             .eq('papel', 'veterano')
             .eq('ativo', true)
             .neq('perfil_id', calouroId)
-            .order('atualizado_em', { ascending: false })
+            .order('atualizado_em', { ascending: false });
+
+        if (veteranId) {
+            query = query.eq('perfil_id', veteranId);
+        }
+
+        const { data, error } = await query
             .range(registrationOffset, registrationOffset + registrationPageSize - 1);
 
         if (error) {

@@ -1,7 +1,7 @@
-import { Clock3, MapPin, Users } from 'lucide-react';
+import { ArrowRight, Clock3, MapPin, Users } from 'lucide-react';
+import { Button } from '@/app/components/button';
 import type { AdoptionRegistration } from '@/lib/supabase-admin';
 import { getAvailableVeterans } from '@/lib/supabase-admin';
-import { SolicitarAdocaoForm } from './solicitar-adocao-form';
 
 type ListaVeteranosProps = {
     calouroId: string;
@@ -85,24 +85,15 @@ export async function ListaVeteranos({
                                     </div>
                                 )}
 
-                                {veteran.interessesEmComum.length > 0 && (
-                                    <p className="mt-4 border-t border-slate-200 pt-3 text-sm text-indigo-700 dark:border-neutral-700 dark:text-indigo-300">
-                                        Interesses em comum: {veteran.interessesEmComum.join(', ')}
-                                    </p>
-                                )}
-
-                                {veteran.statusSolicitacao ? (
-                                    <p
-                                        role="status"
-                                        className="mt-5 border-t border-slate-200 pt-4 text-sm font-medium text-indigo-700 dark:border-neutral-700 dark:text-indigo-300"
-                                    >
-                                        {veteran.statusSolicitacao === 'pendente'
-                                            ? 'Solicitação enviada; aguardando resposta.'
-                                            : 'Adoção aceita.'}
-                                    </p>
-                                ) : (
-                                    <SolicitarAdocaoForm veteranId={veteran.perfilId} />
-                                )}
+                                <Button
+                                    href={`/adocao/solicitacoes/${encodeURIComponent(veteran.perfilId)}`}
+                                    size="sm"
+                                    icon={ArrowRight}
+                                    iconPosition="right"
+                                    className="mt-5"
+                                >
+                                    Solicitar adoção
+                                </Button>
                             </article>
                         </li>
                     ))}

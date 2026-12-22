@@ -58,6 +58,7 @@ export async function requestAdoptionAction(
     }
 
     revalidatePath('/adocao/solicitacoes');
+    revalidatePath(`/adocao/solicitacoes/${veteranId}`);
     return { status: 'success', message: 'Solicitação enviada ao veterano.' };
 }
 
