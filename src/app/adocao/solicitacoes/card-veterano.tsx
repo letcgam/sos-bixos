@@ -16,15 +16,22 @@ export default function CardVeterano({
         pendente: {
             label: 'Solicitação pendente',
             className: 'bg-amber-50 text-amber-700 dark:bg-amber-950 dark:text-amber-200',
+            buttonLabel: 'Ver andamento da solicitação',
         },
         aceito: {
             label: 'Adoção aceita!',
             className: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-200',
+            buttonLabel: 'Ver detalhes da adoção',
             icon: PartyPopper,
         },
     } satisfies Record<
         Exclude<AvailableVeteran['statusSolicitacao'], null>,
-        { label: string; className: string; icon?: React.ComponentType<React.SVGProps<SVGSVGElement>> }
+        {
+            label: string;
+            className: string;
+            buttonLabel: string;
+            icon?: React.ComponentType<React.SVGProps<SVGSVGElement>>
+        }
     >;
 
     const status = veterano.statusSolicitacao
@@ -118,7 +125,7 @@ export default function CardVeterano({
                     iconPosition="right"
                     className="mt-5"
                 >
-                    {veterano.statusSolicitacao === 'pendente' ? 'Ver andamento da solicitação' : 'Solicitar adoção'}
+                    {status?.buttonLabel || 'Solicitar adoção'}
                 </Button>
             }
 
