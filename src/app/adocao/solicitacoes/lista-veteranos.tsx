@@ -30,7 +30,11 @@ export async function ListaVeteranos({
                 <ul className="grid gap-5 md:grid-cols-2">
                     {result.data.map((veterano) => (
                         <li key={veterano.perfilId}>
-                            <CardVeterano veterano={veterano}></CardVeterano>
+                            <CardVeterano
+                                veterano={veterano}
+                                showRequestLink
+                                limitAboutSection
+                            />
                         </li>
                     ))}
                 </ul>

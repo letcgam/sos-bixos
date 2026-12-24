@@ -1,9 +1,36 @@
-import { ArrowRight, Clock3, MapPin, Users } from 'lucide-react';
+import { ArrowRight, Clock3, MapPin, PartyPopper, Users } from 'lucide-react';
 import { Button } from '@/app/components/button';
 import { type AvailableVeteran } from '@/lib/supabase-admin';
-import { SolicitarAdocaoForm } from './solicitar-adocao-form';
+import { ResumoVeterano } from './resumo-veterano';
 
-export default function CardVeterano({ veterano, visibleForm = false }: { veterano: AvailableVeteran, visibleForm?: boolean }) {
+export default function CardVeterano({
+    veterano,
+    showRequestLink = false,
+    limitAboutSection = false,
+}: {
+    veterano: AvailableVeteran;
+    showRequestLink?: boolean;
+    limitAboutSection?: boolean;
+}) {
+    const statusConfig = {
+        pendente: {
+            label: 'Solicitação pendente',
+            className: 'bg-amber-50 text-amber-700 dark:bg-amber-950 dark:text-amber-200',
+        },
+        aceito: {
+            label: 'Adoção aceita!',
+            className: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-200',
+            icon: PartyPopper,
+        },
+    } satisfies Record<
+        Exclude<AvailableVeteran['statusSolicitacao'], null>,
+        { label: string; className: string; icon?: React.ComponentType<React.SVGProps<SVGSVGElement>> }
+    >;
+
+    const status = veterano.statusSolicitacao
+        ? statusConfig[veterano.statusSolicitacao]
+        : null;
+
     const interessesEmComum = new Set(veterano.interessesEmComum);
 
     const interessesOrdenados = [
@@ -30,12 +57,21 @@ export default function CardVeterano({ veterano, visibleForm = false }: { vetera
                 <h3 className="text-xl font-semibold text-slate-950 dark:text-white">
                     {veterano.nome}
                 </h3>
-                <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-indigo-50 px-3 py-1 text-xs font-medium text-indigo-700 dark:bg-indigo-950 dark:text-indigo-200">
-                    <Users aria-hidden="true" className="h-4 w-4" />
-                    {veterano.vagasRestantes === null
-                        ? 'Sem limite'
-                        : `${veterano.vagasRestantes} ${veterano.vagasRestantes === 1 ? 'vaga' : 'vagas'}`}
-                </span>
+
+                <div className="flex flex-wrap items-center justify-end gap-2">
+                    {status && (
+                        <span className={`rounded-full px-3 py-1 text-xs font-medium ${status.className}`}>
+                            {status.label}
+                        </span>
+                    )}
+
+                    <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-indigo-50 px-3 py-1 text-xs font-medium text-indigo-700 dark:bg-indigo-950 dark:text-indigo-200">
+                        <Users aria-hidden="true" className="h-4 w-4" />
+                        {veterano.vagasRestantes === null
+                            ? 'Sem limite'
+                            : `${veterano.vagasRestantes} ${veterano.vagasRestantes === 1 ? 'vaga' : 'vagas'}`}
+                    </span>
+                </div>
             </header>
 
             <dl className="mt-4 grid gap-3 text-sm text-slate-600 dark:text-slate-300">
@@ -55,12 +91,6 @@ export default function CardVeterano({ veterano, visibleForm = false }: { vetera
                 </div>
             </dl>
 
-            {veterano.resumo && (
-                <p className="mt-4 whitespace-pre-wrap text-sm leading-6 text-slate-700 dark:text-slate-300">
-                    {veterano.resumo}
-                </p>
-            )}
-
             {veterano.interesses.length > 0 && (
                 <div className="mt-4">
                     <h4 className="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
@@ -71,20 +101,25 @@ export default function CardVeterano({ veterano, visibleForm = false }: { vetera
                     </ul>
                 </div>
             )}
-            
+
+            {veterano.resumo && (
+                <ResumoVeterano
+                    resumo={veterano.resumo}
+                    limitado={limitAboutSection}
+                />
+            )}
+
             {
-                visibleForm
-                ? <SolicitarAdocaoForm veteranId={veterano.perfilId} />
-                : 
-                    <Button
-                        href={`/adocao/solicitacoes/${encodeURIComponent(veterano.perfilId)}`}
-                        size="sm"
-                        icon={ArrowRight}
-                        iconPosition="right"
-                        className="mt-5"
-                    >
-                        Solicitar adoção
-                    </Button>
+                showRequestLink &&
+                <Button
+                    href={`/adocao/solicitacoes/${encodeURIComponent(veterano.perfilId)}`}
+                    size="sm"
+                    icon={ArrowRight}
+                    iconPosition="right"
+                    className="mt-5"
+                >
+                    {veterano.statusSolicitacao === 'pendente' ? 'Ver andamento da solicitação' : 'Solicitar adoção'}
+                </Button>
             }
 
         </article>

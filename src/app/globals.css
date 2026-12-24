@@ -56,7 +56,7 @@ body {
 
 @layer components {
   .default-link {
-    @apply font-medium underline underline-offset-4 text-indigo-700 dark:text-indigo-300;
+    @apply font-medium underline underline-offset-4 text-indigo-700 dark:text-indigo-300 cursor-pointer;
   }
 }
 

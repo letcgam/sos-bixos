@@ -8,6 +8,7 @@ import {
     getAvailableVeterans,
 } from '@/lib/supabase-admin';
 import CardVeterano from '../card-veterano';
+import { SolicitarAdocaoForm } from '../solicitar-adocao-form';
 
 export const metadata: Metadata = {
     title: 'Solicitar adoção | Adote um Bixo',
@@ -68,8 +69,8 @@ export default async function RequestAdoptionPage({
         );
     }
 
-    const veteran = veteranResult.data?.[0];
-    if (!veteran) {
+    const veterano = veteranResult.data?.[0];
+    if (!veterano) {
         return (
             <main className="min-h-[70vh] bg-slate-50 px-5 py-10 text-slate-900 dark:bg-neutral-950 dark:text-slate-100 sm:py-14">
                 <section className="mx-auto max-w-3xl">
@@ -98,12 +99,27 @@ export default async function RequestAdoptionPage({
                     <h1 className="mt-2 text-3xl font-bold tracking-tight sm:text-4xl">
                         Solicitar adoção
                     </h1>
-                    <p className="mt-3 text-sm leading-6 text-slate-600 dark:text-slate-300">
+                    <p className="my-3 text-sm leading-6 text-slate-600 dark:text-slate-300">
                         Revise o perfil e envie uma mensagem opcional ao veterano.
                     </p>
                 </header>
 
-                <CardVeterano veterano={veteran} visibleForm={true} />
+                <CardVeterano veterano={veterano} limitAboutSection={false} />
+
+                {(
+                    veterano.statusSolicitacao ? (
+                        <p
+                            role="status"
+                            className="mt-5 border-t border-slate-200 pt-4 text-sm font-medium text-indigo-700 dark:border-neutral-700 dark:text-indigo-300"
+                        >
+                            {veterano.statusSolicitacao === 'pendente'
+                                ? 'Você já enviou uma solicitação; aguarde a resposta.'
+                                : 'Sua adoção com este veterano já foi aceita.'}
+                        </p>
+                    ) : (
+                        <SolicitarAdocaoForm veteranId={veterano.perfilId} />
+                    )
+                )}
             </section>
         </main>
     );

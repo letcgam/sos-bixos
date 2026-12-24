@@ -37,15 +37,16 @@ export function SolicitarAdocaoForm({ veteranId }: Readonly<{ veteranId: string 
                     {state.message}
                 </p>
             )}
-            <Button
-                type="submit"
-                size="sm"
-                icon={Send}
-                disabled={isPending}
-                className="mt-4"
-            >
-                {isPending ? 'Enviando...' : 'Solicitar adoção'}
-            </Button>
+            <div className="mt-4 flex justify-end">
+                <Button
+                    type="submit"
+                    size="sm"
+                    icon={Send}
+                    disabled={isPending}
+                >
+                    {isPending ? 'Enviando...' : 'Enviar solicitação'}
+                </Button>
+            </div>
         </form>
     );
 }
