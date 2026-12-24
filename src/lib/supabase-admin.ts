@@ -125,6 +125,22 @@ export type ReceivedAdoptionRequest = {
     criadoEm: string;
 };
 
+export type ReceivedAdoptionRequestDetails = ReceivedAdoptionRequest & {
+    calouro: {
+        sobrenome: string | null;
+        curso: string;
+        unidade: string;
+        turnoLabel: string;
+        interesses: string[];
+        resumo: string;
+    };
+};
+
+export type AdoptionRequestDecision = Extract<
+    ReceivedAdoptionRequest['status'],
+    'aceito' | 'recusado'
+>;
+
 const ADOPTION_REQUEST_STATUSES = ['pendente', 'aceito', 'recusado', 'finalizado'] as const;
 
 type RelatedRecords<T> = T | T[] | null;
@@ -149,6 +165,16 @@ type ReceivedAdoptionRequestRecord = {
     mensagem_solicitacao: unknown;
     status: unknown;
     calouro: RelatedRecords<{ nome: unknown }>;
+};
+
+type AdoptionRequestRegistrationRecord = {
+    papel: unknown;
+    turno: unknown;
+    interesses: unknown;
+    resumo: unknown;
+    perfil: RelatedRecords<{ nome: unknown; sobrenome: unknown }>;
+    unidade: RelatedRecords<{ nome: unknown }>;
+    curso: RelatedRecords<{ nome: unknown }>;
 };
 
 // 1. Array constante com todos os valores permitidos
@@ -841,6 +867,168 @@ export async function getReceivedAdoptionRequests(
     }
 
     return { data: requests, error: null };
+}
+
+export async function getReceivedAdoptionRequestDetails(
+    veteranId: string,
+    requestId: number,
+): Promise<{ data: ReceivedAdoptionRequestDetails | null; error: string | null }> {
+    const supabase = createAdminClient();
+    if (!supabase) {
+        return {
+            data: null,
+            error: 'As solicitações do programa não estão configuradas no servidor.',
+        };
+    }
+
+    const { data: veteranRegistration, error: veteranRegistrationError } = await supabase
+        .from('adocao_inscricao')
+        .select('papel, ativo')
+        .eq('perfil_id', veteranId)
+        .maybeSingle();
+
+    if (veteranRegistrationError) {
+        console.error('Failed to validate veteran registration for request details:', veteranRegistrationError);
+        return { data: null, error: 'Não foi possível validar sua inscrição no programa.' };
+    }
+    if (veteranRegistration?.papel !== 'veterano' || veteranRegistration.ativo !== true) {
+        return { data: null, error: 'É necessária uma inscrição ativa como veterano para ver esta solicitação.' };
+    }
+
+    const { data: request, error: requestError } = await supabase
+        .from('adocao')
+        .select('id, criado_em, mensagem_solicitacao, status, calouro_id')
+        .eq('id', requestId)
+        .eq('veterano_id', veteranId)
+        .maybeSingle();
+
+    if (requestError) {
+        console.error('Failed to load received adoption request details:', requestError);
+        return { data: null, error: 'Não foi possível carregar os detalhes da solicitação.' };
+    }
+    if (!request) return { data: null, error: null };
+
+    const { data: registration, error: registrationError } = await supabase
+        .from('adocao_inscricao')
+        .select(`
+            papel,
+            turno,
+            interesses,
+            resumo,
+            perfil:perfil!adocao_inscricao_perfil_id_fkey (
+                nome,
+                sobrenome
+            ),
+            unidade:unidade!adocao_inscricao_unidade_id_fkey (
+                nome
+            ),
+            curso:curso!adocao_inscricao_curso_id_fkey (
+                nome
+            )
+        `)
+        .eq('perfil_id', request.calouro_id)
+        .maybeSingle();
+
+    if (registrationError) {
+        console.error('Failed to load freshman registration for adoption request:', registrationError);
+        return { data: null, error: 'Não foi possível carregar os dados do calouro.' };
+    }
+    if (!registration) {
+        return { data: null, error: 'A inscrição do calouro não está mais disponível.' };
+    }
+
+    const student = registration as AdoptionRequestRegistrationRecord;
+    const profile = getRelatedRecord(student.perfil);
+    const unit = getRelatedRecord(student.unidade);
+    const course = getRelatedRecord(student.curso);
+
+    if (
+        typeof request.id !== 'number'
+        || !Number.isSafeInteger(request.id)
+        || request.id <= 0
+        || typeof request.criado_em !== 'string'
+        || Number.isNaN(Date.parse(request.criado_em))
+        || (request.mensagem_solicitacao !== null
+            && typeof request.mensagem_solicitacao !== 'string')
+        || !isReceivedAdoptionRequestStatus(request.status)
+        || student.papel !== 'calouro'
+        || !isAdoptionShift(student.turno)
+        || !isStringArray(student.interesses)
+        || typeof student.resumo !== 'string'
+        || typeof profile?.nome !== 'string'
+        || !profile.nome.trim()
+        || (profile.sobrenome !== null && typeof profile.sobrenome !== 'string')
+        || typeof unit?.nome !== 'string'
+        || typeof course?.nome !== 'string'
+    ) {
+        console.error('Received adoption request details contain unsupported data:', {
+            request,
+            registration: student,
+        });
+        return { data: null, error: 'Os dados da solicitação ou do calouro são inválidos.' };
+    }
+
+    return {
+        data: {
+            id: request.id,
+            calouroNome: profile.nome.trim(),
+            mensagem: request.mensagem_solicitacao,
+            status: request.status,
+            criadoEm: request.criado_em,
+            calouro: {
+                sobrenome: profile.sobrenome,
+                curso: course.nome,
+                unidade: unit.nome,
+                turnoLabel: ADOPTION_SHIFTS.find((shift) => shift.value === student.turno)?.label
+                    ?? student.turno,
+                interesses: student.interesses,
+                resumo: student.resumo,
+            },
+        },
+        error: null,
+    };
+}
+
+export async function resolveReceivedAdoptionRequest(
+    veteranId: string,
+    requestId: number,
+    decision: AdoptionRequestDecision,
+): Promise<{ error: string | null }> {
+    if (!Number.isSafeInteger(requestId) || requestId <= 0) {
+        return { error: 'A solicitação selecionada é inválida.' };
+    }
+
+    const supabase = createAdminClient();
+    if (!supabase) {
+        return { error: 'As solicitações do programa não estão configuradas no servidor.' };
+    }
+
+    const { data, error } = await supabase.rpc('resolve_adoption_request', {
+        p_veteran_id: veteranId,
+        p_request_id: requestId,
+        p_decision: decision,
+    });
+
+    if (error) {
+        console.error('Failed to resolve received adoption request:', error);
+        return { error: 'Não foi possível atualizar a solicitação. Tente novamente.' };
+    }
+
+    switch (data) {
+        case 'updated':
+            return { error: null };
+        case 'capacity_reached':
+            return { error: 'Você não possui mais vagas disponíveis para aceitar esta solicitação.' };
+        case 'already_decided':
+            return { error: 'Esta solicitação já foi respondida.' };
+        case 'not_found':
+            return { error: 'A solicitação não foi encontrada ou não pertence a você.' };
+        case 'invalid_veteran':
+            return { error: 'É necessária uma inscrição ativa como veterano para responder.' };
+        default:
+            console.error('Adoption request decision returned an unexpected result:', data);
+            return { error: 'Não foi possível confirmar a resposta da solicitação.' };
+    }
 }
 
 export async function saveAdoptionRegistration(

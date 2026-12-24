@@ -1,3 +1,5 @@
+import { ArrowRight } from 'lucide-react';
+import { Button } from '@/app/components/button';
 import {
     getReceivedAdoptionRequests,
     type ReceivedAdoptionRequest,
@@ -90,6 +92,17 @@ export async function SolicitacoesRecebidas({
                                     {solicitacao.mensagem || 'O calouro não deixou uma mensagem.'}
                                 </p>
                             </div>
+
+                            <Button
+                                href={`/adocao/solicitacoes/recebidas/${solicitacao.id}`}
+                                size="sm"
+                                variant="outline"
+                                icon={ArrowRight}
+                                iconPosition="right"
+                                className="mt-5"
+                            >
+                                Ver detalhes
+                            </Button>
                         </article>
                     </li>
                 );

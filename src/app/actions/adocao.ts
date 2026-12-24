@@ -12,6 +12,7 @@ import {
 } from '@/lib/adocao';
 import { requireAuthenticatedUser } from '@/lib/auth';
 import {
+    resolveReceivedAdoptionRequest,
     cancelAdoptionRegistration,
     createAdoptionRequest,
     saveAdoptionRegistration,
@@ -23,6 +24,11 @@ export type AdoptionRegistrationActionState = {
 } | null;
 
 export type AdoptionRequestActionState = {
+    status: 'success' | 'error';
+    message: string;
+} | null;
+
+export type AdoptionDecisionActionState = {
     status: 'success' | 'error';
     message: string;
 } | null;
@@ -60,6 +66,42 @@ export async function requestAdoptionAction(
     revalidatePath('/adocao/solicitacoes');
     revalidatePath(`/adocao/solicitacoes/${veteranId}`);
     return { status: 'success', message: 'Solicitação enviada ao veterano.' };
+}
+
+export async function decideAdoptionRequestAction(
+    _previousState: AdoptionDecisionActionState,
+    formData: FormData,
+): Promise<AdoptionDecisionActionState> {
+    const user = await requireAuthenticatedUser();
+    const requestIdValue = getTextField(formData, 'solicitacaoId');
+    const decisionValue = getTextField(formData, 'decisao');
+
+    if (!requestIdValue || !/^\d+$/.test(requestIdValue)) {
+        return { status: 'error', message: 'A solicitação selecionada é inválida.' };
+    }
+
+    const requestId = Number(requestIdValue);
+    if (!Number.isSafeInteger(requestId) || requestId <= 0) {
+        return { status: 'error', message: 'A solicitação selecionada é inválida.' };
+    }
+
+    if (decisionValue !== 'aceito' && decisionValue !== 'recusado') {
+        return { status: 'error', message: 'Escolha se deseja aceitar ou recusar a solicitação.' };
+    }
+
+    const result = await resolveReceivedAdoptionRequest(user.id, requestId, decisionValue);
+    if (result.error) {
+        return { status: 'error', message: result.error };
+    }
+
+    revalidatePath('/adocao/solicitacoes');
+    revalidatePath(`/adocao/solicitacoes/recebidas/${requestId}`);
+    return {
+        status: 'success',
+        message: decisionValue === 'aceito'
+            ? 'A solicitação foi aceita.'
+            : 'A solicitação foi recusada.',
+    };
 }
 
 function getPositiveInteger(value: string | null): number | null {
