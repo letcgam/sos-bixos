@@ -117,6 +117,16 @@ export type AvailableVeteran = {
     statusSolicitacao: 'pendente' | 'aceito' | null;
 };
 
+export type ReceivedAdoptionRequest = {
+    id: number;
+    calouroNome: string;
+    mensagem: string | null;
+    status: typeof ADOPTION_REQUEST_STATUSES[number];
+    criadoEm: string;
+};
+
+const ADOPTION_REQUEST_STATUSES = ['pendente', 'aceito', 'recusado', 'finalizado'] as const;
+
 type RelatedRecords<T> = T | T[] | null;
 
 type VeteranRegistrationRecord = {
@@ -131,6 +141,14 @@ type VeteranRegistrationRecord = {
     perfil: RelatedRecords<{ nome: unknown }>;
     unidade: RelatedRecords<{ nome: unknown }>;
     curso: RelatedRecords<{ nome: unknown }>;
+};
+
+type ReceivedAdoptionRequestRecord = {
+    id: unknown;
+    criado_em: unknown;
+    mensagem_solicitacao: unknown;
+    status: unknown;
+    calouro: RelatedRecords<{ nome: unknown }>;
 };
 
 // 1. Array constante com todos os valores permitidos
@@ -488,6 +506,12 @@ function isStringArray(value: unknown): value is string[] {
     return Array.isArray(value) && value.every((item) => typeof item === 'string');
 }
 
+function isReceivedAdoptionRequestStatus(
+    value: unknown,
+): value is ReceivedAdoptionRequest['status'] {
+    return ADOPTION_REQUEST_STATUSES.some((status) => status === value);
+}
+
 export async function getAvailableVeterans(
     calouroId: string,
     calouroRegistration: AdoptionRegistration,
@@ -740,6 +764,83 @@ export async function getAvailableVeterans(
         data: veteransWithAvailability.map(({ veteran }) => veteran),
         error: null,
     };
+}
+
+export async function getReceivedAdoptionRequests(
+    veteranId: string,
+): Promise<{ data: ReceivedAdoptionRequest[] | null; error: string | null }> {
+    const supabase = createAdminClient();
+    if (!supabase) {
+        return {
+            data: null,
+            error: 'As solicitações do programa não estão configuradas no servidor.',
+        };
+    }
+
+    const { data: registration, error: registrationError } = await supabase
+        .from('adocao_inscricao')
+        .select('papel, ativo')
+        .eq('perfil_id', veteranId)
+        .maybeSingle();
+
+    if (registrationError) {
+        console.error('Failed to validate veteran registration for received requests:', registrationError);
+        return { data: null, error: 'Não foi possível validar sua inscrição no programa.' };
+    }
+    if (registration?.papel !== 'veterano' || registration.ativo !== true) {
+        return { data: null, error: 'É necessária uma inscrição ativa como veterano para ver as solicitações.' };
+    }
+
+    const { data, error } = await supabase
+        .from('adocao')
+        .select(`
+            id,
+            criado_em,
+            mensagem_solicitacao,
+            status,
+            calouro:perfil!adocao_calouro_id_fkey (
+                nome
+            )
+        `)
+        .eq('veterano_id', veteranId)
+        .order('criado_em', { ascending: false });
+
+    if (error) {
+        console.error('Failed to load received adoption requests:', error);
+        return { data: null, error: 'Não foi possível carregar as solicitações recebidas.' };
+    }
+
+    const requests: ReceivedAdoptionRequest[] = [];
+    const records: ReceivedAdoptionRequestRecord[] = data ?? [];
+
+    for (const request of records) {
+        const calouro = getRelatedRecord(request.calouro);
+        if (
+            typeof request.id !== 'number'
+            || !Number.isSafeInteger(request.id)
+            || request.id <= 0
+            || typeof request.criado_em !== 'string'
+            || Number.isNaN(Date.parse(request.criado_em))
+            || (request.mensagem_solicitacao !== null
+                && typeof request.mensagem_solicitacao !== 'string')
+            || !isReceivedAdoptionRequestStatus(request.status)
+            || typeof calouro?.nome !== 'string'
+            || !calouro.nome.trim()
+        ) {
+            console.error('Received adoption request contains unsupported data:', request);
+            return { data: null, error: 'Uma solicitação recebida contém dados inválidos.' };
+        }
+
+        requests.push({
+            id: request.id,
+            calouroNome: calouro.nome.trim(),
+            mensagem: request.mensagem_solicitacao,
+            status: request.status,
+            criadoEm: request.criado_em,
+        });
+    }
+
+    return { data: requests, error: null };
 }
 
 export async function saveAdoptionRegistration(
