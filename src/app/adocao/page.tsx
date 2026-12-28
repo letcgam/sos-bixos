@@ -1,9 +1,11 @@
 import type { Metadata } from 'next';
+import Image from 'next/image';
 import { cookies } from 'next/headers';
 import {
     ArrowLeft,
     ArrowRight,
     Baby,
+    CircleQuestionMark,
     GraduationCap,
     HeartHandshake,
     SlidersHorizontal,
@@ -12,6 +14,7 @@ import {
 import { Button } from '@/app/components/button';
 import { createClient } from '@/utils/supabase/server';
 import { getAdoptionRegistration } from '@/lib/supabase-admin';
+import studentsInCollegeYardImage from '@/assets/images/students-in-college-yard.jpg';
 
 export const metadata: Metadata = {
     title: 'Programa Adote um Bixo',
@@ -54,44 +57,67 @@ export default async function AdocaoPage() {
                 : 'Participar do programa';
 
     return (
-        <main className="w-full bg-background px-6 py-10 text-foreground sm:py-14">
-            <div className="mx-auto max-w-5xl">
-                <section className="overflow-hidden pb-8 border-b border-indigo-300">
-                    <div className="max-w-3xl">
-                        <div className="mb-5 flex h-12 w-12 items-center justify-center rounded-full text-indigo-600 ring-1 ring-indigo-100 dark:bg-neutral-900 dark:text-indigo-300 dark:ring-indigo-900">
-                            <HeartHandshake aria-hidden="true" className="h-7 w-7" strokeWidth={1.5} />
-                        </div>
-                        <p className="mb-2 text-sm font-semibold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">
-                            Programa Adote um Bixo
-                        </p>
-                        <h1 className="text-3xl font-bold tracking-tight text-slate-950 dark:text-white sm:text-4xl">
-                            Acolhimento de aluno para aluno
-                        </h1>
-                        <p className="mt-5 max-w-2xl text-base leading-7 text-slate-700 dark:text-slate-300 sm:text-lg">
-                            O programa aproxima calouros e veteranos para compartilhar experiências,
-                            tirar dúvidas e tornar a chegada à instituição mais tranquila.
-                        </p>
-                        <div className="mt-7 flex flex-col items-start gap-3">
-                            <Button href={signupHref} size="lg" icon={ArrowRight} iconPosition="right">
-                                {adoptionRegistrationCTA}
-                            </Button>
-                            {hasActiveRegistration && (
-                                <Button
-                                    href="/adocao/solicitacoes"
-                                    size="sm"
-                                    variant="outline"
-                                    icon={ArrowRight}
-                                    iconPosition="right"
-                                >
-                                    {requestsLabel}
-                                </Button>
-                            )}
-                        </div>
+        <main className="w-full bg-background text-foreground">
+            <section
+                aria-labelledby="program-title"
+                className="relative isolate mx-4 mt-6 max-w-6xl overflow-hidden rounded-3xl bg-slate-950 ring-1 ring-black/10 sm:mx-6 sm:mt-8 lg:mx-auto"
+            >
+                <Image
+                    src={studentsInCollegeYardImage}
+                    alt=""
+                    fill
+                    loading="eager"
+                    sizes="(max-width: 768px) calc(100vw - 2rem), (max-width: 1216px) calc(100vw - 3rem), 1152px"
+                    className="object-cover object-[center_58%]"
+                />
+                <div
+                    aria-hidden="true"
+                    className="absolute inset-0 bg-gradient-to-r from-slate-200/90 via-slate-200/65 to-slate-200/15 dark:from-slate-950/90 dark:via-slate-950/65 dark:to-slate-950/15"
+                />
+                <div
+                    aria-hidden="true"
+                    className="absolute inset-0 bg-gradient-to-t from-neutral-300/40 via-transparent to-neutral-300/10 dark:from-slate-50/40 dark:via-transparent dark:to-slate-950/10"
+                />
+                <div className="relative flex min-h-[440px] flex-col items-start justify-end px-6 py-10 sm:min-h-[520px] sm:px-10 sm:py-14 lg:px-14">
+                    <div className="mb-5 flex h-12 w-12 items-center justify-center rounded-full text-indigo-600 dark:text-indigo-400 ring-1 ring-indigo-100 dark:bg-neutral-900 dark:text-indigo-300 dark:ring-indigo-900">
+                        <HeartHandshake aria-hidden="true" className="h-7 w-7" strokeWidth={1.5} />
                     </div>
-                </section>
-
+                    <p className="mb-2 text-sm font-semibold uppercase tracking-wider text-indigo-800 dark:text-indigo-200">
+                        Programa Adote um Bixo
+                    </p>
+                    <h1
+                        id="program-title"
+                        className="max-w-3xl text-3xl font-bold tracking-tight dark:text-white sm:text-4xl"
+                    >
+                        Acolhimento de aluno para aluno
+                    </h1>
+                    <p className="mt-5 max-w-2xl text-base leading-7 dark:text-white/90 sm:text-lg">
+                        O programa aproxima calouros e veteranos para compartilhar experiências,
+                        tirar dúvidas e tornar a chegada à instituição mais tranquila.
+                    </p>
+                    <div className="mt-7 flex flex-wrap items-center gap-3">
+                        <Button href={signupHref} icon={ArrowRight} iconPosition="right">
+                            {adoptionRegistrationCTA}
+                        </Button>
+                        {hasActiveRegistration && (
+                            <Button
+                                href="/adocao/solicitacoes"
+                                size="md"
+                                variant="outline"
+                                icon={ArrowRight}
+                                iconPosition="right"
+                                className="border-slate-500 dark:border-slate-400"
+                            >
+                                {requestsLabel}
+                            </Button>
+                        )}
+                    </div>
+                </div>
+            </section>
+            <div className="mx-auto max-w-5xl p-6 pb-10 sm:pb-14">
                 <section aria-labelledby="como-funciona" className="py-12 sm:py-16">
-                    <h2 id="como-funciona" className="text-2xl font-bold text-slate-950 dark:text-white sm:text-3xl">
+                    <h2 id="como-funciona" className="text-2xl font-bold text-slate-950 dark:text-white sm:text-3xl flex gap-3 items-center">
+                        <CircleQuestionMark size={36} className="flex-shrink-0 text-indigo-600 dark:text-indigo-400" />
                         Como funciona
                     </h2>
                     <ol className="mt-8 grid gap-8 md:grid-cols-3 md:gap-4">
