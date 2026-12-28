@@ -75,6 +75,17 @@ export function BannerAdocao({ isAuthenticated, adoptionRegistrationStatus }: Pr
                         <Button href={ CTA.href } size="md" icon={ArrowRight} iconPosition="right">
                             { CTA.btn }
                         </Button>
+                        {adoptionRegistrationStatus === 'registered' && (
+                            <Button
+                                href="/adocao/solicitacoes"
+                                size="sm"
+                                variant="outline"
+                                icon={ArrowRight}
+                                iconPosition="right"
+                            >
+                                Acessar solicitações
+                            </Button>
+                        )}
                         <span
                             role={'isError' in CTA && CTA.isError ? 'alert' : undefined}
                             className="text-xs text-slate-600 dark:text-slate-400"

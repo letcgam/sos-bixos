@@ -41,6 +41,10 @@ export default async function AdocaoPage() {
     const { data: { user } } = await supabase.auth.getUser();
     const signupHref = user ? '/adocao/cadastro' : '/cadastro';
     const registrationResult = user ? await getAdoptionRegistration(user.id) : null;
+    const hasActiveRegistration = registrationResult?.data?.ativo === true;
+    const requestsLabel = registrationResult?.data?.papel === 'veterano'
+        ? 'Ver solicitações recebidas'
+        : 'Encontrar veteranos';
     const adoptionRegistrationCTA = !user
         ? 'Criar meu cadastro'
         : registrationResult?.error
@@ -71,9 +75,17 @@ export default async function AdocaoPage() {
                             <Button href={signupHref} size="lg" icon={ArrowRight} iconPosition="right">
                                 {adoptionRegistrationCTA}
                             </Button>
-                            <Button href="/" size="sm" variant="outline" icon={ArrowLeft}>
-                                Voltar ao início
-                            </Button>
+                            {hasActiveRegistration && (
+                                <Button
+                                    href="/adocao/solicitacoes"
+                                    size="sm"
+                                    variant="outline"
+                                    icon={ArrowRight}
+                                    iconPosition="right"
+                                >
+                                    {requestsLabel}
+                                </Button>
+                            )}
                         </div>
                     </div>
                 </section>
@@ -131,7 +143,7 @@ export default async function AdocaoPage() {
                     </div>
                 </section>
 
-                <section className="py-12 text-center sm:py-16">
+                <section className="pt-12 text-center sm:pt-16">
                     <h2 className="text-2xl font-bold text-slate-950 dark:text-white">
                         Pronto para participar?
                     </h2>
@@ -139,9 +151,23 @@ export default async function AdocaoPage() {
                         A participação é voluntária, e a escolha considera critérios que ajudam a
                         criar conexões mais alinhadas.
                     </p>
-                    <div className="mt-6 flex justify-center">
+                    <div className="mt-6 flex flex-col items-center gap-3">
                         <Button href={signupHref} size="lg" icon={ArrowRight} iconPosition="right">
-                            {user ? 'Fazer inscrição' : 'Criar cadastro'}
+                            {adoptionRegistrationCTA}
+                        </Button>
+                        {
+                            hasActiveRegistration &&
+                            <Button
+                                href={hasActiveRegistration ? '/adocao/solicitacoes' : signupHref}
+                                icon={ArrowRight}
+                                iconPosition="right"
+                                variant="outline"
+                            >
+                                {requestsLabel}
+                            </Button>
+                        }
+                        <Button href="/" size="sm" variant="ghost" icon={ArrowLeft} className="mt-8">
+                            Voltar ao início
                         </Button>
                     </div>
                 </section>

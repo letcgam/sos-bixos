@@ -106,19 +106,27 @@ export default async function RequestAdoptionPage({
 
                 <CardVeterano veterano={veterano} limitAboutSection={false} />
 
-                {(
-                    veterano.statusSolicitacao ? (
+                {veterano.statusSolicitacao ? (
+                    <div className="mt-5 border-t border-slate-200 pt-4 dark:border-neutral-700">
                         <p
                             role="status"
-                            className="mt-5 border-t border-slate-200 pt-4 text-sm font-medium text-indigo-700 dark:border-neutral-700 dark:text-indigo-300"
+                            className="text-sm font-medium text-indigo-700 dark:text-indigo-300"
                         >
                             {veterano.statusSolicitacao === 'pendente'
                                 ? 'Você já enviou uma solicitação; aguarde a resposta.'
                                 : 'Sua adoção com este veterano já foi aceita.'}
                         </p>
-                    ) : (
-                        <SolicitarAdocaoForm veteranId={veterano.perfilId} />
-                    )
+                        <Button
+                            href="/adocao/solicitacoes"
+                            size="sm"
+                            variant="outline"
+                            className="mt-3"
+                        >
+                            Acompanhar solicitações
+                        </Button>
+                    </div>
+                ) : (
+                    <SolicitarAdocaoForm veteranId={veterano.perfilId} />
                 )}
             </section>
         </main>
