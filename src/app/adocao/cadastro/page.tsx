@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { HeartHandshake, Info } from 'lucide-react';
+import { ArrowRight, HeartHandshake } from 'lucide-react';
 import { Button } from '@/app/components/button';
 import { requireAuthenticatedUser } from '@/lib/auth';
 import {
@@ -65,6 +65,21 @@ export default async function AdoptionRegistrationPage({
                         <Link href="/adocao" className="default-link">Saiba mais sobre o projeto.</Link>
                     </p>
                 </header>
+
+                {
+                    registrationResult.data?.ativo &&
+                    registrationResult.data.papel === 'calouro' &&
+                    <Button
+                        href="/adocao/solicitacoes"
+                        size="sm"
+                        variant="outline"
+                        icon={ArrowRight}
+                        iconPosition="right"
+                        className="mt-4"
+                    >
+                        Acompanhar minhas solicitações
+                    </Button>
+                }
 
                 {loadError ? (
                     <div role="alert" className="mt-7 rounded-xl border border-amber-300 bg-amber-50 px-4 py-4 text-sm text-amber-900 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-200">
