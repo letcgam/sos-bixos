@@ -99,7 +99,7 @@ export async function decideAdoptionRequestAction(
     return {
         status: 'success',
         message: decisionValue === 'aceito'
-            ? 'A solicitação foi aceita.'
+            ? 'A solicitação foi aceita. As outras solicitações pendentes deste calouro foram encerradas.'
             : 'A solicitação foi recusada.',
     };
 }

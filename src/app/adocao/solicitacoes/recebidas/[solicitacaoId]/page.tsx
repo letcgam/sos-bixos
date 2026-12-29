@@ -39,6 +39,10 @@ const statusConfig: Record<
         label: 'Finalizada',
         className: 'bg-slate-100 text-slate-700 dark:bg-neutral-800 dark:text-slate-200',
     },
+    adotado_por_outro: {
+        label: 'Calouro adotado por outra pessoa',
+        className: 'bg-slate-100 text-slate-700 dark:bg-neutral-800 dark:text-slate-200',
+    },
 };
 
 const requestDateFormatter = new Intl.DateTimeFormat('pt-BR', {
@@ -203,7 +207,9 @@ export default async function ReceivedAdoptionRequestPage({
                             role="status"
                             className="mt-6 border-t border-slate-200 pt-5 text-sm font-medium text-slate-600 dark:border-neutral-700 dark:text-slate-300"
                         >
-                            Esta solicitação já foi respondida.
+                            {solicitacao.status === 'adotado_por_outro'
+                                ? 'O calouro já foi adotado por outra pessoa; esta solicitação foi encerrada.'
+                                : 'Esta solicitação já foi respondida.'}
                         </p>
                     )}
                 </article>

@@ -114,7 +114,7 @@ export type AvailableVeteran = {
     outrosInteresses: string;
     resumo: string;
     vagasRestantes: number | null;
-    statusSolicitacao: 'pendente' | 'aceito' | null;
+    statusSolicitacao: 'pendente' | 'aceito' | 'adotado_por_outro' | null;
 };
 
 export type ReceivedAdoptionRequest = {
@@ -141,7 +141,13 @@ export type AdoptionRequestDecision = Extract<
     'aceito' | 'recusado'
 >;
 
-const ADOPTION_REQUEST_STATUSES = ['pendente', 'aceito', 'recusado', 'finalizado'] as const;
+const ADOPTION_REQUEST_STATUSES = [
+    'pendente',
+    'aceito',
+    'recusado',
+    'finalizado',
+    'adotado_por_outro',
+] as const;
 
 type RelatedRecords<T> = T | T[] | null;
 
@@ -665,7 +671,10 @@ export async function getAvailableVeterans(
     }
 
     const acceptedAdoptions = new Map<string, number>();
-    const adoptionStatuses = new Map<string, 'pendente' | 'aceito'>();
+    const adoptionStatuses = new Map<
+        string,
+        'pendente' | 'aceito' | 'adotado_por_outro'
+    >();
     const veteranIdBatchSize = 200;
     const adoptionPageSize = 500;
 
@@ -707,7 +716,7 @@ export async function getAvailableVeterans(
             .select('veterano_id, status')
             .eq('calouro_id', calouroId)
             .in('veterano_id', veteranIds)
-            .in('status', ['pendente', 'aceito']);
+            .in('status', ['pendente', 'aceito', 'adotado_por_outro']);
 
         if (requesterAdoptionsError) {
             console.error('Failed to load adoption request statuses:', requesterAdoptionsError);
@@ -717,7 +726,11 @@ export async function getAvailableVeterans(
         for (const adoption of requesterAdoptions ?? []) {
             if (
                 typeof adoption.veterano_id === 'string'
-                && (adoption.status === 'pendente' || adoption.status === 'aceito')
+                && (
+                    adoption.status === 'pendente'
+                    || adoption.status === 'aceito'
+                    || adoption.status === 'adotado_por_outro'
+                )
             ) {
                 const currentStatus = adoptionStatuses.get(adoption.veterano_id);
                 if (adoption.status === 'aceito' || currentStatus === undefined) {
@@ -1019,6 +1032,8 @@ export async function resolveReceivedAdoptionRequest(
             return { error: null };
         case 'capacity_reached':
             return { error: 'Você não possui mais vagas disponíveis para aceitar esta solicitação.' };
+        case 'adopted_by_other':
+            return { error: 'Este calouro já foi adotado por outra pessoa; a solicitação foi encerrada.' };
         case 'already_decided':
             return { error: 'Esta solicitação já foi respondida.' };
         case 'not_found':

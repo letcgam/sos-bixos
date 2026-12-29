@@ -114,7 +114,9 @@ export default async function RequestAdoptionPage({
                         >
                             {veterano.statusSolicitacao === 'pendente'
                                 ? 'Você já enviou uma solicitação; aguarde a resposta.'
-                                : 'Sua adoção com este veterano já foi aceita.'}
+                                : veterano.statusSolicitacao === 'aceito'
+                                    ? 'Sua adoção com este veterano já foi aceita.'
+                                    : 'Sua adoção já foi aceita por outro veterano; esta solicitação foi encerrada.'}
                         </p>
                         <Button
                             href="/adocao/solicitacoes"

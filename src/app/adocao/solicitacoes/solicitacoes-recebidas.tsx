@@ -29,6 +29,10 @@ const statusConfig: Record<
         label: 'Finalizada',
         className: 'bg-slate-100 text-slate-700 dark:bg-neutral-800 dark:text-slate-200',
     },
+    adotado_por_outro: {
+        label: 'Calouro adotado por outra pessoa',
+        className: 'bg-slate-100 text-slate-700 dark:bg-neutral-800 dark:text-slate-200',
+    },
 };
 
 const requestDateFormatter = new Intl.DateTimeFormat('pt-BR', {

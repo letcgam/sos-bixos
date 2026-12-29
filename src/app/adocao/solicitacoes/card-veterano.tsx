@@ -24,6 +24,11 @@ export default function CardVeterano({
             buttonLabel: 'Ver detalhes da adoção',
             icon: PartyPopper,
         },
+        adotado_por_outro: {
+            label: 'Adoção aceita por outro veterano',
+            className: 'bg-slate-100 text-slate-700 dark:bg-neutral-800 dark:text-slate-200',
+            buttonLabel: 'Ver status da solicitação',
+        },
     } satisfies Record<
         Exclude<AvailableVeteran['statusSolicitacao'], null>,
         {
