@@ -1028,18 +1028,20 @@ export async function resolveReceivedAdoptionRequest(
     }
 
     switch (data) {
-        case 'updated':
+        case 'atualizado':
             return { error: null };
-        case 'capacity_reached':
+        case 'capacidade_esgotada':
             return { error: 'Você não possui mais vagas disponíveis para aceitar esta solicitação.' };
-        case 'adopted_by_other':
+        case 'adotado_por_outro':
             return { error: 'Este calouro já foi adotado por outra pessoa; a solicitação foi encerrada.' };
-        case 'already_decided':
+        case 'ja_decidido':
             return { error: 'Esta solicitação já foi respondida.' };
-        case 'not_found':
+        case 'nao_encontrado':
             return { error: 'A solicitação não foi encontrada ou não pertence a você.' };
-        case 'invalid_veteran':
+        case 'veterano_invalido':
             return { error: 'É necessária uma inscrição ativa como veterano para responder.' };
+        case 'entrada_invalida':
+            return { error: 'Os dados para responder à solicitação são inválidos.' };
         default:
             console.error('Adoption request decision returned an unexpected result:', data);
             return { error: 'Não foi possível confirmar a resposta da solicitação.' };

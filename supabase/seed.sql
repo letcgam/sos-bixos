@@ -48,4 +48,15 @@ BEGIN
         (user_calouro_id,  'Calouro',  'aluno'::public.papel_pessoa,         1, 2, 2026),
         (user_veterano_id, 'Veterano', 'aluno'::public.papel_pessoa,         1, 3, 2026);
 
+    INSERT INTO public.adocao_inscricao (perfil_id, papel, unidade_id, curso_id, turno, interesses, outros_interesses, resumo, capacidade_calouros, ativo, criado_em, atualizado_em)
+    VALUES
+        (user_admin_id, 'veterano', 1, 3, 'matutino', ARRAY['Comida e culinária','Esportes e atividades físicas','Música','Natureza','Tecnologia'], null, '', 4, true, '2026-12-28 20:13:35.368799+00', '2026-12-28 20:13:35.368799+00'),
+        (user_calouro_id, 'calouro', 1, 2, 'matutino', ARRAY['Filmes e séries','Leitura','Natureza','Tecnologia'], null, '', null, true, '2026-12-28 20:12:53.99441+00', '2026-12-28 20:12:53.991+00'),
+        (user_veterano_id, 'veterano', 1, 3, 'matutino', ARRAY['Comida e culinária','Esportes e atividades físicas','Música','Natureza','Tecnologia'], null, '', 2, true, '2026-12-29 12:38:27.736134+00', '2026-12-29 12:38:27.736134+00');
+
+    INSERT INTO public.adocao (id, criado_em, atualizado_em, mensagem_solicitacao, calouro_id, veterano_id, status)
+    VALUES
+        (1, '2026-12-28 20:13:03.626949+00', '2026-12-29 12:39:15.145116+00', null, user_calouro_id, user_veterano_id, 'pendente'),
+        (2, '2026-12-29 12:37:12.807074+00', '2026-12-29 12:39:15.145116+00', null, user_calouro_id, user_admin_id, 'pendente');
+
 END $$;

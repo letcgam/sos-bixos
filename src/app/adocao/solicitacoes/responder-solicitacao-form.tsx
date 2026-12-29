@@ -44,7 +44,7 @@ export function ResponderSolicitacaoForm({
                     name="decisao"
                     value="recusado"
                     size="sm"
-                    variant="outline"
+                    variant="danger"
                     icon={X}
                     disabled={isPending}
                 >

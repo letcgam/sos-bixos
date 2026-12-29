@@ -18,7 +18,7 @@ BEGIN
     OR p_decision IS NULL
     OR p_decision NOT IN ('aceito', 'recusado')
   THEN
-    RETURN 'invalid_input';
+    RETURN 'entrada_invalida';
   END IF;
 
   SELECT *
@@ -31,7 +31,7 @@ BEGIN
     OR veteran_registration.papel <> 'veterano'
     OR veteran_registration.ativo IS DISTINCT FROM true
   THEN
-    RETURN 'invalid_veteran';
+    RETURN 'veterano_invalido';
   END IF;
 
   SELECT *
@@ -42,11 +42,11 @@ BEGIN
   FOR UPDATE;
 
   IF NOT FOUND THEN
-    RETURN 'not_found';
+    RETURN 'nao_encontrado';
   END IF;
 
   IF adoption_request.status IS DISTINCT FROM 'pendente'::public.status_adocao THEN
-    RETURN 'already_decided';
+    RETURN 'ja_decidido';
   END IF;
 
   IF p_decision = 'aceito' AND veteran_registration.capacidade_calouros IS NOT NULL THEN
@@ -57,7 +57,7 @@ BEGIN
       AND status = 'aceito'::public.status_adocao;
 
     IF accepted_count >= veteran_registration.capacidade_calouros THEN
-      RETURN 'capacity_reached';
+      RETURN 'capacidade_esgotada';
     END IF;
   END IF;
 
@@ -70,10 +70,10 @@ BEGIN
     AND status = 'pendente'::public.status_adocao;
 
   IF NOT FOUND THEN
-    RETURN 'already_decided';
+    RETURN 'ja_decidido';
   END IF;
 
-  RETURN 'updated';
+  RETURN 'atualizado';
 END;
 $$;
 
